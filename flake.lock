@@ -1,0 +1,227 @@
+{
+  "nodes": {
+    "edk2-pytool-extensions": {
+      "flake": false,
+      "locked": {
+        "narHash": "sha256-QH1fd5c93WOEUKhBIzpoCzUcUDL4Wq+bU3sbXZdBv80=",
+        "type": "file",
+        "url": "https://files.pythonhosted.org/packages/py3/e/edk2_pytool_extensions/edk2_pytool_extensions-0.31.4-py3-none-any.whl"
+      },
+      "original": {
+        "type": "file",
+        "url": "https://files.pythonhosted.org/packages/py3/e/edk2_pytool_extensions/edk2_pytool_extensions-0.31.4-py3-none-any.whl"
+      }
+    },
+    "edk2-pytool-library": {
+      "flake": false,
+      "locked": {
+        "narHash": "sha256-kAgOc0n7z2Nuv1zhK7O8MmOFrQqvJjU/kurmiFo/KwQ=",
+        "type": "file",
+        "url": "https://files.pythonhosted.org/packages/py3/e/edk2_pytool_library/edk2_pytool_library-0.23.18-py3-none-any.whl"
+      },
+      "original": {
+        "type": "file",
+        "url": "https://files.pythonhosted.org/packages/py3/e/edk2_pytool_library/edk2_pytool_library-0.23.18-py3-none-any.whl"
+      }
+    },
+    "mu-onecrypto": {
+      "flake": false,
+      "locked": {
+        "narHash": "sha256-H7DYdytflzlO3mkOnSq68D7DzXVqHwWn95CxvqLFU5Q=",
+        "type": "file",
+        "url": "https://github.com/microsoft/mu_crypto_release/releases/download/v1.1.2-OneCrypto/OneCrypto-Accelerated.zip"
+      },
+      "original": {
+        "type": "file",
+        "url": "https://github.com/microsoft/mu_crypto_release/releases/download/v1.1.2-OneCrypto/OneCrypto-Accelerated.zip"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1790185690,
+        "narHash": "sha256-xJ+X4hBtOcAFGBOe5nAMyMUeF9foJBmIOu3NjBqBycU=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "4975466d324710c576dc11ad614684e6bd8cad8e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nx809j-audioreach": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1790465774,
+        "narHash": "sha256-IGbSJZMtYpKlZ+KqtXhhQLvawbGu7lZ7ptB60sTo9wU=",
+        "owner": "infiniti-mainline",
+        "repo": "audioreach-topology",
+        "rev": "15fd4b67df44e413e03b10226ca2d7c0c1fed0c2",
+        "type": "github"
+      },
+      "original": {
+        "owner": "infiniti-mainline",
+        "repo": "audioreach-topology",
+        "rev": "15fd4b67df44e413e03b10226ca2d7c0c1fed0c2",
+        "type": "github"
+      }
+    },
+    "nx809j-canoe": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1791498519,
+        "narHash": "sha256-zH+y3idH6K6F4W+wJGVdYqZ11o+vvmBqt9Xj0sT3AJ0=",
+        "owner": "1vivy",
+        "repo": "gbl_root_canoe",
+        "rev": "ae950bb4fb296e60f12db75d872cd20c796d7f99",
+        "type": "github"
+      },
+      "original": {
+        "owner": "1vivy",
+        "repo": "gbl_root_canoe",
+        "rev": "ae950bb4fb296e60f12db75d872cd20c796d7f99",
+        "type": "github"
+      }
+    },
+    "nx809j-hexagonrpc": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1789460501,
+        "narHash": "sha256-8a2XE2VbahhhVutf/BgeCecGKUP5DTOFw9AHcuOaxvk=",
+        "owner": "linux-msm",
+        "repo": "hexagonrpc",
+        "rev": "da7a3742ab8d5273a281b70ee11f16fb2cb6a690",
+        "type": "github"
+      },
+      "original": {
+        "owner": "linux-msm",
+        "repo": "hexagonrpc",
+        "rev": "da7a3742ab8d5273a281b70ee11f16fb2cb6a690",
+        "type": "github"
+      }
+    },
+    "nx809j-iris-vaapi": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1792742680,
+        "narHash": "sha256-Tp2pxXkMgpneTwDRwK7/k9XgVUvCo3/QuDWBFtQj8LA=",
+        "owner": "CFM880",
+        "repo": "iris-vaapi",
+        "rev": "9852479288b088699ae0c0b4c848dbda58bf7391",
+        "type": "github"
+      },
+      "original": {
+        "owner": "CFM880",
+        "repo": "iris-vaapi",
+        "rev": "9852479288b088699ae0c0b4c848dbda58bf7391",
+        "type": "github"
+      }
+    },
+    "nx809j-linux": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795971462,
+        "narHash": "sha256-I8uHcvfmaXUPHMMXg4bCc3UNkS23DZSS9xQ4ilmMuBQ=",
+        "owner": "Reixo0",
+        "repo": "linux",
+        "rev": "8ad4fba4d52e822e997eee1aad66dc51bd5ac7fe",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Reixo0",
+        "ref": "nx809j",
+        "repo": "linux",
+        "type": "github"
+      }
+    },
+    "nx809j-mu-silicium": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1793065297,
+        "narHash": "sha256-VF3znuwvLxW3Z91TdUqR1YcMcuFw1IBIU/fJNafVcBU=",
+        "owner": "Reixo0",
+        "repo": "mu-silicium-nx809j",
+        "rev": "1379a965ebc223f6dfd953465a3fb81b6fd917f6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Reixo0",
+        "repo": "mu-silicium-nx809j",
+        "rev": "1379a965ebc223f6dfd953465a3fb81b6fd917f6",
+        "type": "github"
+      }
+    },
+    "nx809j-phonewave": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794693088,
+        "narHash": "sha256-mPCYFqlGFin73jaf8V9WIAfYi2cJZ/sj1QFM28pTOW0=",
+        "owner": "Reixo0",
+        "repo": "phonewave",
+        "rev": "2d774032405b97f9294e21b15882702bd32362cc",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Reixo0",
+        "repo": "phonewave",
+        "rev": "2d774032405b97f9294e21b15882702bd32362cc",
+        "type": "github"
+      }
+    },
+    "nx809j-port": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796064933,
+        "narHash": "sha256-4HYZXKhcHn4K6lrb9HqVMqdGicwS3vinngcHsWHRFPY=",
+        "owner": "Reixo0",
+        "repo": "nx809j-mainline",
+        "rev": "6a674f02bc544e5d988c70c6d348151899d85f1b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Reixo0",
+        "repo": "nx809j-mainline",
+        "type": "github"
+      }
+    },
+    "nx809j-tqftpserv": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1792052173,
+        "narHash": "sha256-p4LRrlylnRrP2HcFEtjBfRwJm7PWcDFOt4xjliSR9Wo=",
+        "owner": "linux-msm",
+        "repo": "tqftpserv",
+        "rev": "b31de6db4f31d09119293203d39636b827f16321",
+        "type": "github"
+      },
+      "original": {
+        "owner": "linux-msm",
+        "repo": "tqftpserv",
+        "rev": "b31de6db4f31d09119293203d39636b827f16321",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "edk2-pytool-extensions": "edk2-pytool-extensions",
+        "edk2-pytool-library": "edk2-pytool-library",
+        "mu-onecrypto": "mu-onecrypto",
+        "nixpkgs": "nixpkgs",
+        "nx809j-audioreach": "nx809j-audioreach",
+        "nx809j-canoe": "nx809j-canoe",
+        "nx809j-hexagonrpc": "nx809j-hexagonrpc",
+        "nx809j-iris-vaapi": "nx809j-iris-vaapi",
+        "nx809j-linux": "nx809j-linux",
+        "nx809j-mu-silicium": "nx809j-mu-silicium",
+        "nx809j-phonewave": "nx809j-phonewave",
+        "nx809j-port": "nx809j-port",
+        "nx809j-tqftpserv": "nx809j-tqftpserv"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}

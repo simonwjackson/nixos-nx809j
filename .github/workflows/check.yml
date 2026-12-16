@@ -1,0 +1,17 @@
+# Evaluation of every push and pull request. `nix flake check` builds only
+# the kernel's resolved .config (import from derivation) and a text file
+# naming the example system's derivation; no kernel, no system (bump-port.yml
+# says why).
+name: check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: DeterminateSystems/nix-installer-action@v16
+      - run: nix flake check --show-trace

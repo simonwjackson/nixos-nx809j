@@ -1,0 +1,183 @@
+{
+  description = "NixOS on the Nubia RedMagic 11 Pro (NX809J, SM8850), following Reixo0/nx809j-mainline";
+
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+
+    # The port and its kernel follow their branches; the lock pins them and
+    # .github/workflows/bump-port.yml moves the pin.
+    nx809j-port = {
+      url = "github:Reixo0/nx809j-mainline";
+      flake = false;
+    };
+    nx809j-linux = {
+      url = "github:Reixo0/linux/nx809j";
+      flake = false;
+    };
+
+    # The rest of the boot chain and userland, pinned where the port's
+    # build was proven.
+    nx809j-canoe = {
+      url = "github:1vivy/gbl_root_canoe/ae950bb4fb296e60f12db75d872cd20c796d7f99";
+      flake = false;
+    };
+    nx809j-mu-silicium = {
+      url = "github:Reixo0/mu-silicium-nx809j/1379a965ebc223f6dfd953465a3fb81b6fd917f6";
+      flake = false;
+    };
+    nx809j-audioreach = {
+      url = "github:infiniti-mainline/audioreach-topology/15fd4b67df44e413e03b10226ca2d7c0c1fed0c2";
+      flake = false;
+    };
+    nx809j-hexagonrpc = {
+      url = "github:linux-msm/hexagonrpc/da7a3742ab8d5273a281b70ee11f16fb2cb6a690";
+      flake = false;
+    };
+    nx809j-phonewave = {
+      url = "github:Reixo0/phonewave/2d774032405b97f9294e21b15882702bd32362cc";
+      flake = false;
+    };
+    nx809j-tqftpserv = {
+      url = "github:linux-msm/tqftpserv/b31de6db4f31d09119293203d39636b827f16321";
+      flake = false;
+    };
+    nx809j-iris-vaapi = {
+      url = "github:CFM880/iris-vaapi/9852479288b088699ae0c0b4c848dbda58bf7391";
+      flake = false;
+    };
+    edk2-pytool-library = {
+      url = "file+https://files.pythonhosted.org/packages/py3/e/edk2_pytool_library/edk2_pytool_library-0.23.18-py3-none-any.whl";
+      flake = false;
+    };
+    edk2-pytool-extensions = {
+      url = "file+https://files.pythonhosted.org/packages/py3/e/edk2_pytool_extensions/edk2_pytool_extensions-0.31.4-py3-none-any.whl";
+      flake = false;
+    };
+    mu-onecrypto = {
+      url = "file+https://github.com/microsoft/mu_crypto_release/releases/download/v1.1.2-OneCrypto/OneCrypto-Accelerated.zip";
+      flake = false;
+    };
+  };
+
+  outputs =
+    { self, nixpkgs, ... }@inputs:
+    let
+      inherit (nixpkgs) lib;
+      sources = import ./pkgs/sources.nix inputs;
+      systems = [
+        "x86_64-linux"
+        "aarch64-linux"
+      ];
+      forSystems = f: lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
+
+      # The kernel as the module builds it by default: cross-compiled on
+      # x86_64 for the phone.
+      crossKernel = import ./pkgs/kernel {
+        cross = import nixpkgs {
+          localSystem = "x86_64-linux";
+          crossSystem = "aarch64-linux";
+        };
+        inherit sources;
+      };
+      nativeKernel = import ./pkgs/kernel {
+        cross = nixpkgs.legacyPackages.aarch64-linux;
+        inherit sources;
+      };
+
+      # Tools that run on the PC: they read the phone's dumps and add them
+      # to the store. None of them touches a phone.
+      tools = pkgs: {
+        firmware-tarball = pkgs.writeShellApplication {
+          name = "nx809j-firmware-tarball";
+          runtimeInputs = with pkgs; [
+            gnutar
+            gzip
+            coreutils
+            findutils
+            e2fsprogs
+            gawk
+          ];
+          text = builtins.readFile ./pkgs/firmware/make-tarball.sh;
+        };
+        stage-phone-files = pkgs.writeShellApplication {
+          name = "nx809j-stage-phone-files";
+          runtimeInputs = [ pkgs.coreutils ];
+          text = builtins.readFile ./bootchain/stage-phone-files.sh;
+        };
+      };
+    in
+    {
+      nixosModules.default = import ./modules sources;
+      nixosModules.nx809j = self.nixosModules.default;
+
+      packages = forSystems (
+        pkgs:
+        tools pkgs
+        // {
+          kernel = crossKernel.kernel;
+          kernel-config = crossKernel.kernelConfig;
+        }
+        // lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == "aarch64-linux") (
+          let
+            p = import ./pkgs { inherit pkgs sources; };
+          in
+          {
+            # Built on an aarch64 machine (hardware.nx809j.buildSystem).
+            kernel-native = nativeKernel.kernel;
+            inherit (p)
+              audioTopology
+              hexagonrpc
+              tqftpserv
+              steinerd
+              hapticd
+              braun
+              irisVaapi
+              sleepPolicy
+              bootDefault
+              ;
+          }
+        )
+        // lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == "x86_64-linux") (
+          let
+            # The parts of the boot chain that need no phone files.
+            chain = import ./bootchain {
+              nixpkgs = nixpkgs.outPath;
+              inherit pkgs sources;
+              inherit (crossKernel) kernel dtbName;
+              phoneFiles = import ./bootchain/phone-files.nix {
+                inherit pkgs;
+                spec = { };
+              };
+            };
+          in
+          {
+            inherit (chain)
+              efisp
+              canoeBds
+              espDispatch
+              gptTool
+              ;
+          }
+        )
+      );
+
+      # An example system: the module and nothing personal. The firmware
+      # hash is a placeholder; replace it with your phone's (docs/firmware.md).
+      nixosConfigurations.example = nixpkgs.lib.nixosSystem {
+        modules = [
+          self.nixosModules.default
+          ./examples/configuration.nix
+        ];
+      };
+
+      # Evaluation only: CI cannot build an aarch64 kernel or the phone's
+      # firmware (it is not public).
+      checks = forSystems (pkgs: {
+        example-evaluates = pkgs.writeText "nx809j-example-drv" (
+          builtins.unsafeDiscardStringContext self.nixosConfigurations.example.config.system.build.toplevel.drvPath
+        );
+      });
+
+      formatter = forSystems (pkgs: pkgs.nixfmt);
+    };
+}

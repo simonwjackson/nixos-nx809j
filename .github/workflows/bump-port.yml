@@ -1,0 +1,59 @@
+# Moves the pin of the port and its kernel to their branch heads and opens
+# a pull request.
+#
+# The job only evaluates. GitHub's runners cannot build an aarch64 kernel
+# cheaply (it takes about an hour on a fast x86_64 machine, and longer on a
+# runner), and the system needs the phone's own firmware, which is never
+# public. Evaluation still builds one small thing: the kernel's resolved
+# .config (import from derivation), so a port config change that this
+# flake's fragment contradicts fails here. Whether the patches still apply
+# and the kernel still builds is checked by a person before merging:
+#   nix build .#kernel
+name: bump-port
+
+on:
+  schedule:
+    - cron: "17 5 * * 1" # Mondays 05:17 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: DeterminateSystems/nix-installer-action@v16
+      - name: Update the port inputs
+        run: nix flake update nx809j-port nx809j-linux
+      - name: Evaluate
+        run: |
+          nix flake check --show-trace
+          nix eval --raw .#nixosConfigurations.example.config.system.build.toplevel.drvPath
+      - name: Describe the change
+        id: describe
+        run: |
+          rev() { nix flake metadata --json | jq -r ".locks.nodes[\"$1\"].locked.rev"; }
+          port=$(rev nx809j-port); linux=$(rev nx809j-linux)
+          {
+            echo "port=$port"
+            echo "linux=$linux"
+          } >> "$GITHUB_OUTPUT"
+      - uses: peter-evans/create-pull-request@v7
+        with:
+          branch: bump-port
+          delete-branch: true
+          commit-message: "flake.lock: bump the port (${{ steps.describe.outputs.port }}) and its kernel (${{ steps.describe.outputs.linux }})"
+          title: "Bump the port to ${{ steps.describe.outputs.port }} and the kernel to ${{ steps.describe.outputs.linux }}"
+          body: |
+            Scheduled bump of `nx809j-port` (Reixo0/nx809j-mainline) and
+            `nx809j-linux` (Reixo0/linux `nx809j`).
+
+            CI evaluated the flake and the example system. It did **not**
+            build the kernel or the system. Before merging, build the kernel
+            on an x86_64 machine and check that this flake's patches still
+            apply (drop each one the port has taken):
+
+                nix build .#kernel

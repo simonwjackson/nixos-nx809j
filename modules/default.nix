@@ -1,0 +1,214 @@
+# hardware.nx809j: NixOS on the Nubia RedMagic 11 Pro (NX809J, SM8850).
+#
+# The flake applies this file to its sources (../pkgs/sources.nix), which
+# gives the NixOS module `nixosModules.default`. Each part is its own file;
+# this one holds the options and the build plumbing they share.
+sources:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  cfg = config.hardware.nx809j;
+  inherit (lib) mkOption types;
+
+  hostSystem = pkgs.stdenv.hostPlatform.system;
+  native = cfg.buildSystem == hostSystem;
+
+  # requireFile marks its result unfree: allow exactly the phone's files.
+  phoneFileNames = [
+    "nx809j-firmware.tar.gz"
+    "nx809j-device-firmware"
+  ]
+  ++ map (s: s.name) (lib.filter (s: s != null) (lib.attrValues cfg.bootChain.phoneFiles));
+
+  # The build machine's package set: firmware layout and the boot chain.
+  buildPkgs = import pkgs.path {
+    localSystem = cfg.buildSystem;
+    config.allowUnfreePredicate = pkg: builtins.elem (pkg.name or "") phoneFileNames;
+  };
+  # The kernel's package set: built on `buildSystem` for the phone.
+  kernelPkgs =
+    if native then
+      pkgs
+    else
+      import pkgs.path {
+        localSystem = cfg.buildSystem;
+        crossSystem = hostSystem;
+      };
+
+  kernelParts = import ../pkgs/kernel {
+    cross = kernelPkgs;
+    inherit sources;
+    extraPatches = cfg.kernel.patches;
+    extraFragments = cfg.kernel.configFragments;
+  };
+
+  phoneFileType = types.nullOr (
+    types.submodule {
+      options = {
+        name = mkOption {
+          type = types.str;
+          description = "File name the file was added to the store under (its base name).";
+        };
+        sha256 = mkOption {
+          type = types.str;
+          description = "sha256 of the file, as nx809j-stage-phone-files prints it.";
+        };
+      };
+    }
+  );
+  phoneFile =
+    what:
+    mkOption {
+      type = phoneFileType;
+      default = null;
+      description = "${what}, staged by hash (docs/install.md). Needed only for the boot-chain images.";
+    };
+in
+{
+  imports = [
+    ./boot.nix
+    ./firmware.nix
+    ./device.nix
+    ./network.nix
+    ./modem.nix
+    ./audio.nix
+    ./sensors.nix
+    ./sleep.nix
+    ./camera.nix
+    ./video.nix
+    ./controls.nix
+    ./tuning.nix
+    ./gnss.nix
+    ./usb-gadget.nix
+  ];
+
+  options.hardware.nx809j = {
+    enable = lib.mkEnableOption "support for the Nubia RedMagic 11 Pro (NX809J)";
+
+    buildSystem = mkOption {
+      type = types.str;
+      default = "x86_64-linux";
+      example = "aarch64-linux";
+      description = ''
+        The system that builds the kernel, the firmware layout and the boot
+        chain. The default cross-compiles the kernel on x86_64 with LLVM, as
+        the port does; the phone itself should not build a kernel. Set it to
+        "aarch64-linux" to build the kernel natively on an aarch64 builder.
+        The boot-chain images (Mu-Silicium) build on x86_64-linux only.
+      '';
+    };
+
+    kernel = {
+      package = mkOption {
+        type = types.package;
+        default = kernelParts.kernel;
+        defaultText = lib.literalMD "Reixo0/linux `nx809j` with this flake's patches";
+        description = "The kernel. Its outputs must hold the board DTB (dtbs/qcom/kaanapali-nubia-nx809j.dtb).";
+      };
+      patches = mkOption {
+        type = types.listOf types.path;
+        default = [ ];
+        description = "Extra kernel patches, applied after this flake's.";
+      };
+      configFragments = mkOption {
+        type = types.listOf types.path;
+        default = [ ];
+        description = "Extra kernel config fragments, merged after this flake's. Each line must survive olddefconfig.";
+      };
+    };
+
+    firmware = {
+      tarballHash = mkOption {
+        type = types.nullOr types.str;
+        default = null;
+        example = "b8724d1fce5dbc141f37635ea5399b0fd62c8d1c12ab10e1e0d483fdb2bbed31";
+        description = ''
+          sha256 of this phone's nx809j-firmware.tar.gz, made from its own
+          partitions with `nix run .#firmware-tarball` and added to the store
+          (docs/firmware.md). The firmware is never downloaded or shipped.
+        '';
+      };
+      package = mkOption {
+        type = types.package;
+        default = buildPkgs.callPackage ../pkgs/firmware { tarballHash = cfg.firmware.tarballHash; };
+        defaultText = lib.literalMD "built from the tarball with `tarballHash`";
+        description = "The phone's own firmware, laid out as the port's scripts/firmware-files.sh maps it.";
+      };
+    };
+
+    bootChain = {
+      defaultEntry = mkOption {
+        type = types.enum [
+          "linux"
+          "android-a"
+        ];
+        default = "linux";
+        description = "What Canoe starts at power-on in the ESP image (Volume Up opens its menu). nx809j-boot-default changes it later.";
+      };
+      phoneFiles = {
+        uefi_a = phoneFile "The phone's uefi_a partition (Mu-Silicium takes its drivers)";
+        abl = phoneFile "The official ABL image the phone runs (Canoe's Android entry)";
+        vbmeta_a = phoneFile "The phone's vbmeta_a partition (canoe-image requires it)";
+        gpt_txt = phoneFile "edl-ng's printgpt listing of the phone (the GPT tool's check)";
+      };
+    };
+
+    packages = mkOption {
+      type = types.attrsOf types.unspecified;
+      internal = true;
+      readOnly = true;
+      description = "The phone's userland packages (../pkgs).";
+    };
+    dtbName = mkOption {
+      type = types.str;
+      internal = true;
+      readOnly = true;
+      default = kernelParts.dtbName;
+      description = "The board DTB, relative to the kernel's dtbs/.";
+    };
+  };
+
+  config = lib.mkIf cfg.enable {
+    hardware.nx809j.packages = import ../pkgs { inherit pkgs sources; };
+
+    assertions = [
+      {
+        assertion = hostSystem == "aarch64-linux";
+        message = "hardware.nx809j: the system must be aarch64-linux (nixpkgs.hostPlatform).";
+      }
+      {
+        assertion = cfg.firmware.tarballHash != null;
+        message = ''
+          hardware.nx809j.firmware.tarballHash is not set. The phone's firmware
+          comes from the phone itself; docs/firmware.md says how to import it.
+        '';
+      }
+      {
+        # The Adreno 840 needs Mesa 26.0 or newer (port README, "GPU").
+        assertion = lib.versionAtLeast pkgs.mesa.version "26.0";
+        message = "hardware.nx809j: the Adreno 840 needs Mesa 26.0 or newer; nixpkgs has ${pkgs.mesa.version}.";
+      }
+    ];
+
+    # The boot chain, built on x86_64 from this system (docs/install.md).
+    system.build.nx809j = import ../bootchain {
+      nixpkgs = pkgs.path;
+      pkgs = buildPkgs;
+      inherit sources;
+      kernel = cfg.kernel.package;
+      inherit (kernelParts) dtbName;
+      phoneFiles = import ../bootchain/phone-files.nix {
+        pkgs = buildPkgs;
+        spec = lib.filterAttrs (_: v: v != null) cfg.bootChain.phoneFiles;
+      };
+      system = {
+        inherit config;
+      };
+      inherit (cfg.bootChain) defaultEntry;
+    };
+  };
+}

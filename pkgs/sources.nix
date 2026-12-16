@@ -1,0 +1,43 @@
+# The public sources, all flake inputs (../flake.nix). The port and its
+# kernel follow their branches; ../.github/workflows/bump-port.yml moves
+# their lock. The phone's own files (firmware, uefi_a, ABL, vbmeta, gpt.txt)
+# are never here: they enter the store by hash (requireFile).
+#
+# Exception to "sources are flake inputs": Mu-Silicium itself
+# (../bootchain/esp/mu-silicium-source.nix) needs four of its submodules,
+# recursively, and not the rest, which a flake input cannot select.
+inputs:
+let
+  # A flake file input is stored as `source`; tools that read a file's name
+  # (pip wheels) get it back under its real name.
+  named =
+    name: input:
+    builtins.path {
+      path = input;
+      inherit name;
+    };
+in
+{
+  # Reixo0/nx809j-mainline: device files, config fragment, uefi/ scripts.
+  port = inputs.nx809j-port;
+  # Reixo0/linux branch nx809j: linux-next with the port's patches/.
+  linux = inputs.nx809j-linux;
+  # Canoe boot manager (CANOE-BDS 7.0.11), its ABL patcher and canoe-image.
+  canoe = inputs.nx809j-canoe;
+  # The Mu-Silicium device port: nx809jPkg, driver extraction, esp-dispatch.
+  muNx809j = inputs.nx809j-mu-silicium;
+  # The AudioReach topology m4 library.
+  audioreach = inputs.nx809j-audioreach;
+  # hexagonrpc at the commit the port packages.
+  hexagonrpc = inputs.nx809j-hexagonrpc;
+  # Phonewave: steinerd (sensors), hapticd (vibration), braun (cameras).
+  phonewave = inputs.nx809j-phonewave;
+  # tqftpserv 1.3 (the port's fedora/rpm/tqftpserv.spec).
+  tqftpserv = inputs.nx809j-tqftpserv;
+  # The Iris VA-API driver at the commit the port packages.
+  irisVaapi = inputs.nx809j-iris-vaapi;
+  # Mu's Python tooling and its OneCrypto dependency.
+  edk2PytoolLibrary = named "edk2_pytool_library-0.23.18-py3-none-any.whl" inputs.edk2-pytool-library;
+  edk2PytoolExtensions = named "edk2_pytool_extensions-0.31.4-py3-none-any.whl" inputs.edk2-pytool-extensions;
+  oneCrypto = named "OneCrypto-Accelerated.zip" inputs.mu-onecrypto;
+}
