@@ -101,6 +101,9 @@ rec {
   hapticd = pkgs.callPackage ./phonewave/hapticd.nix { inherit (sources) phonewave; };
   braun = pkgs.callPackage ./phonewave/braun.nix { inherit (sources) phonewave; };
 
+  # Qualcomm's FastRPC userspace for the CDSP (cdsprpcd, libcdsprpc).
+  fastrpc = pkgs.callPackage ./fastrpc.nix { src = sources.fastrpc; };
+
   # VA-API decode through the Iris V4L2 decoder, with the port's patches.
   irisVaapi = pkgs.callPackage ./iris-vaapi.nix {
     src = sources.irisVaapi;

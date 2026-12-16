@@ -14,9 +14,11 @@
 #                                                          modem/image/peach
 #   lib/firmware/qca/brhbtfw20.mbn brhbtnv20.*             bluetooth/image
 #   share/qcom/kaanapali/Nubia/NX809J-audio/dsp/adsp/*     dsp/adsp
-#                                    (firmware-files.sh share; audio.nix)
+#                                    (firmware-files.sh share; ../../modules/audio.nix)
+#   share/qcom/kaanapali/Nubia/NX809J-npu/dsp/cdsp/*       dsp/cdsp
+#                                    (the CDSP's FastRPC shells; ../../modules/npu.nix)
 #   share/qcom/kaanapali/Nubia/NX809J/sensors/           vendor and persist
-#                                    (denial-sensors.nix)
+#                                    (../../modules/sensors.nix)
 #
 # Not here: the Adreno 840 microcode (linux-firmware) and the audio topology
 # (built from source, ../default.nix publicFirmware). The voice call
@@ -103,6 +105,10 @@ stdenvNoCC.mkDerivation {
     mkdir -p $out/share/qcom/kaanapali/Nubia/NX809J-audio/dsp
     cp -r dsp/adsp $out/share/qcom/kaanapali/Nubia/NX809J-audio/dsp/
 
+    # The CDSP's FastRPC shells and stock skeletons (../../modules/npu.nix).
+    mkdir -p $out/share/qcom/kaanapali/Nubia/NX809J-npu/dsp
+    cp -r dsp/cdsp $out/share/qcom/kaanapali/Nubia/NX809J-npu/dsp/
+
     # Read-only FastRPC filesystem for the sensors PD (port firmware/nx809j-firmware.sh).
     sensorRoot=$out/share/qcom/kaanapali/Nubia/NX809J
     mkdir -p "$sensorRoot"
@@ -130,6 +136,9 @@ stdenvNoCC.mkDerivation {
     test -d $fw/${dev}/modem_pr
     test -d $fw/${dev}/modem_oem
     test -s $out/share/qcom/kaanapali/Nubia/NX809J-audio/dsp/adsp/fastrpc_shell_0
+    for f in fastrpc_shell_3 fastrpc_shell_unsigned_3; do
+      test -s $out/share/qcom/kaanapali/Nubia/NX809J-npu/dsp/cdsp/$f
+    done
     sensorRoot=$out/share/qcom/kaanapali/Nubia/NX809J/sensors
     test -s "$sensorRoot/sns_reg.conf"
     test -n "$(find "$sensorRoot/config" -type f -size +0c -print -quit)"

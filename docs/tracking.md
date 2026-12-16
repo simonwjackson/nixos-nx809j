@@ -39,7 +39,7 @@ That shows whether this flake's patches still apply.
 
 ## This flake's kernel patches
 
-`pkgs/kernel/patches/` holds 20 patches on top of the port's tree. They are
+`pkgs/kernel/patches/` holds 25 patches on top of the port's tree. They are
 being sent to the port; when the port takes one, it is dropped here.
 
 | Patches | What |
@@ -52,9 +52,12 @@ being sent to the port; when the port takes one, it is dropped here.
 | 0017 | Camera sensors on one CCI bus hold it while they power up or down |
 | 0018-0019 | drm/msm DP fixes from msm-next (190629f1cdcd, 316f1496d730) |
 | 0020 | drm/msm DP: set the LTTPR up again before link training, with a transparent-mode fallback |
+| 0021 | The CDSP boots: the port's own `patches/0326`, newer than the pinned port |
+| 0022-0025 | Wi-Fi dead after sleep: the port's kernel commits after the pinned one (29c3dcfb1, 5cfebec48, 095b54e10, c96958edb) |
 
 0018 and 0019 are in linux-next from next-20261215. When the port rebases
-past that, they no longer apply and must go.
+past that, they no longer apply and must go. 0021-0025 are already the port's:
+they go at the first bump of `nx809j-port` and `nx809j-linux`.
 
 `pkgs/kernel/extra.config` adds UHID and hidraw (Bluetooth LE input), the
 Wi-Fi country hint options, the nftables FIB modules (NixOS's firewall) and

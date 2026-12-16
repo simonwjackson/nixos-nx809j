@@ -75,6 +75,14 @@ let
   #              while the link clocks are off (resets on undock)
   #   0020       drm/msm DP: set the LTTPR (retimer) up again before link
   #              training and fall back to transparent mode, as i915 does
+  #   0021       the CDSP (the NPU) boots: the port's own patches/0326, which
+  #              the pinned port predates (drop at the next bump)
+  #   0022-0025  the port's kernel after the pin (Reixo0/linux nx809j
+  #              29c3dcfb1, 5cfebec48, 095b54e10, c96958edb): Wi-Fi dead after
+  #              sleep. The CESTA D0 vote for the Wi-Fi PCIe link is sometimes
+  #              never served at an s2idle resume; 0025 restarts the state
+  #              machine and votes again, 0022-0024 give the CRM switch time.
+  #              Drop them when nx809j-linux moves past c96958edb.
   patches = [
     ./patches/0001-gen4-channel-binding.patch
     ./patches/0002-adc-hardware-enums.patch
@@ -96,6 +104,11 @@ let
     ./patches/0018-msm-dp-failed-enable-teardown.patch
     ./patches/0019-msm-dp-sink-request-clocks-off.patch
     ./patches/0020-msm-dp-lttpr-reinit-fallback.patch
+    ./patches/0021-nx809j-cdsp.patch
+    ./patches/0022-crm-late-pcie-switch.patch
+    ./patches/0023-pcie-cesta-d0-settle.patch
+    ./patches/0024-pcie-cesta-pc0e-release.patch
+    ./patches/0025-pcie-cesta-unstick-d0.patch
   ]
   ++ extraPatches;
 
@@ -210,6 +223,9 @@ let
           compat="$(fdtget "$dtb" / compatible)"
           [ "$compat" = "nubia,nx809j qcom,kaanapali" ] || { echo "dtb: compatible is '$compat'"; exit 1; }
           source ${./check-thermal-dtb.sh}
+          # patches/0021: the CDSP boots
+          [ "$(fdtget "$dtb" /soc@0/remoteproc@26300000 status)" = okay ] \
+            || { echo "dtb: CDSP not enabled"; exit 1; }
           [ -d "$modules/lib/modules/${modDirVersion}/kernel" ] || { echo "no modules installed"; exit 1; }
           # built with clang (LLVM=1), not the cross gcc
           grep -q '^CONFIG_CC_IS_CLANG=y' ${kernelConfig} || { echo "config: not a clang build"; exit 1; }

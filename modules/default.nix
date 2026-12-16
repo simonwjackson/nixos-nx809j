@@ -84,6 +84,7 @@ in
     ./tuning.nix
     ./gnss.nix
     ./usb-gadget.nix
+    ./npu.nix
   ];
 
   options.hardware.nx809j = {
@@ -125,7 +126,7 @@ in
       tarballHash = mkOption {
         type = types.nullOr types.str;
         default = null;
-        example = "b8724d1fce5dbc141f37635ea5399b0fd62c8d1c12ab10e1e0d483fdb2bbed31";
+        example = "36bee5596a6ab26f32ef440d47368c982325544d9882314a0bc03ee7a2b1a544";
         description = ''
           sha256 of this phone's nx809j-firmware.tar.gz, made from its own
           partitions with `nix run .#firmware-tarball` and added to the store

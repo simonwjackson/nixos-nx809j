@@ -45,6 +45,11 @@
       url = "github:CFM880/iris-vaapi/9852479288b088699ae0c0b4c848dbda58bf7391";
       flake = false;
     };
+    # Qualcomm's FastRPC userspace for the CDSP, tag v1.0.10.
+    nx809j-fastrpc = {
+      url = "github:qualcomm/fastrpc/84e3eff90ab902b39ec07eb1b4a87d796b507fcc";
+      flake = false;
+    };
     edk2-pytool-library = {
       url = "file+https://files.pythonhosted.org/packages/py3/e/edk2_pytool_library/edk2_pytool_library-0.23.18-py3-none-any.whl";
       flake = false;
@@ -132,6 +137,7 @@
               hapticd
               braun
               irisVaapi
+              fastrpc
               sleepPolicy
               bootDefault
               ;

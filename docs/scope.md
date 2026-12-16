@@ -19,6 +19,7 @@ working. It does not choose a desktop, users, a network or a carrier.
 | Cameras | Phonewave's braun and v4l2loopback webcams | `camera.enable` |
 | GNSS | the port's QMI LOC bridge into GeoClue | `gnss.enable` |
 | Video | the Iris VA-API driver | |
+| NPU | the CDSP and FastRPC to it (Qualcomm fastrpc, cdsprpcd) | `npu.enable` |
 | Sleep | the port's sleep policy, WoWLAN, no sleep while USB-C is in use | `sleep.enable` |
 | Controls | game slider, shoulder triggers as a gamepad, RGB lights and torch | |
 | Stability | watchdog, lockup panics, deep idle only in suspend, zram | |

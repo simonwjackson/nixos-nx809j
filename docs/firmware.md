@@ -23,7 +23,7 @@ does it over adb), then unpack each one:
 | `modem/` | `modem_a` (FAT) | `image/*.mdt` and `.bNN`, `modemr.jsn`, `modem_pr/`, `modem_oem/`, `image/peach/` (Wi-Fi) |
 | `bluetooth/` | `bluetooth_a` (FAT) | `image/brhbtfw20.mbn`, `image/brhbtnv20.*` |
 | `soccp/` | `soccp_a` (FAT) | `image/soccp.mbn`, `image/soccp_dtb.mbn` |
-| `dsp/` | `dsp_a` (ext4) | `adsp/` (the audio PD's voice modules) |
+| `dsp/` | `dsp_a` (ext4) | `adsp/` (the audio PD's voice modules), `cdsp/` (the CDSP's FastRPC shells) |
 | `vendor/` | `vendor_a` in `super` (erofs) | `firmware/` (`gen80200_zap.mbn`, `vpu40_2v.mbn`, `aw882xx_acf.bin`, `aw9620x_reg_{0,1}.bin`), `etc/sensors/` |
 
 and keep the raw `persist` partition image: the sensors' registry is in it
@@ -85,6 +85,7 @@ does:
 | `lib/firmware/ath12k/PEACH/hw2.0/*` | `modem/image/peach` |
 | `lib/firmware/qca/brhbtfw20.mbn`, `brhbtnv20.*` | `bluetooth/image` |
 | `share/qcom/kaanapali/Nubia/NX809J-audio/dsp/adsp/*` | `dsp/adsp` |
+| `share/qcom/kaanapali/Nubia/NX809J-npu/dsp/cdsp/*` | `dsp/cdsp` |
 | `share/qcom/kaanapali/Nubia/NX809J/sensors/` | `vendor/etc/sensors` and `persist` |
 
 Not included: the voice call profile (`voice.bin`). The port builds it from
