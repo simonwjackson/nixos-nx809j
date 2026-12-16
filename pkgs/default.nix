@@ -14,7 +14,15 @@ let
     let
       file = "${sources.port}/${path}";
     in
-    if builtins.pathExists file then file else throw "nx809j: the port has no ${path} any more";
+    # Each file enters the store on its own, under its own name: a unit
+    # then refers to that file, not to the whole port source.
+    if builtins.pathExists file then
+      builtins.path {
+        path = file;
+        name = baseNameOf path;
+      }
+    else
+      throw "nx809j: the port has no ${path} any more";
   rootfs = "device/rootfs";
   phonewaveRootfs = "${sources.phonewave}/devices/nx809j/rootfs";
 in

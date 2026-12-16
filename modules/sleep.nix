@@ -21,10 +21,18 @@ let
   usbPartner = "dev-nx809j\\x2dusb\\x2dc\\x2dpartner.device";
 in
 {
-  options.hardware.nx809j.sleep.enable = lib.mkOption {
-    type = lib.types.bool;
-    default = true;
-    description = "The port's sleep policy (nx809j-sleep): suspend while the screen is off, as Android does.";
+  options.hardware.nx809j.sleep = {
+    enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "The port's sleep policy (nx809j-sleep): suspend while the screen is off, as Android does.";
+    };
+    package = lib.mkOption {
+      type = lib.types.package;
+      default = config.hardware.nx809j.packages.sleepPolicy;
+      defaultText = lib.literalMD "the port's nx809j-sleep with this flake's NixOS patch";
+      description = "A package with bin/nx809j-sleep, for a policy of your own.";
+    };
   };
 
   config = lib.mkIf cfg.enable (
@@ -56,7 +64,7 @@ in
             util-linux
           ];
           serviceConfig = {
-            ExecStart = "${pkgs.python3}/bin/python3 ${p.sleepPolicy}/bin/nx809j-sleep";
+            ExecStart = "${pkgs.python3}/bin/python3 ${cfg.sleep.package}/bin/nx809j-sleep";
             Restart = "on-failure";
             RestartSec = 5;
             StateDirectory = "nx809j-sleep";

@@ -59,6 +59,42 @@ in
       };
     };
 
+    # A crashed modem stays down (80-nx809j-modem-recovery.rules), but its
+    # glink edge stays registered as a QRTR node. Every QRTR socket close
+    # then waits 10 s for an intent that never comes, in D state, so
+    # shutdowns after a modem crash took 49-96 s instead of 12.5 s. This
+    # unit stops a crashed modem first, which removes the node. A running
+    # modem is left to rmtfs, so it can still flush its file system.
+    systemd.services.nx809j-modem-crashed-stop = {
+      description = "Stop a crashed modem before its QRTR clients at shutdown";
+      wantedBy = [ "multi-user.target" ];
+      # Stop order is the reverse of start order: this stops before them.
+      after = [
+        "rmtfs.service"
+        "tqftpserv.service"
+        "ModemManager.service"
+        "nx809j-sim-provision.service"
+        "nx809j-gnss.service"
+        "steinerd.service"
+      ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        ExecStart = "${pkgs.coreutils}/bin/true";
+        ExecStop = pkgs.writeShellScript "nx809j-modem-crashed-stop" ''
+          for r in /sys/class/remoteproc/remoteproc*; do
+            [ "$(cat "$r/name")" = modem ] || continue
+            state=$(cat "$r/state")
+            echo "modem remoteproc $r: $state"
+            [ "$state" = crashed ] || exit 0
+            echo stop > "$r/state" && echo "stopped the crashed modem"
+          done
+        '';
+        # A stop that hangs must not become the next slow shutdown.
+        TimeoutStopSec = "15s";
+      };
+    };
+
     systemd.services.tqftpserv = {
       description = "QRTR TFTP service";
       wantedBy = [ "multi-user.target" ];

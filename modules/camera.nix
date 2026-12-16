@@ -52,7 +52,7 @@ in
     # it; with two people logged in at once, both would fight over it.
     systemd.user.services.braun-loopback = {
       wantedBy = [ "default.target" ];
-      unitConfig.ConditionUser = "!@system";
+      unitConfig.ConditionUser = lib.mkDefault "!@system";
     };
     # v4l2loopback offers capture only once braun-loopback has set the
     # format; a node PipeWire creates before that never gets capture.

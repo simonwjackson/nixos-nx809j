@@ -20,7 +20,7 @@ let
   # login would open the card first.
   people = {
     wantedBy = [ "default.target" ];
-    unitConfig.ConditionUser = "!@system";
+    unitConfig.ConditionUser = lib.mkDefault "!@system";
   };
 in
 {
@@ -75,6 +75,6 @@ in
     systemd.user.services.pipewire = people // {
       environment.ALSA_CONFIG_UCM2 = "${p.ucm2}";
     };
-    systemd.user.services.pipewire-pulse.unitConfig.ConditionUser = "!@system";
+    systemd.user.services.pipewire-pulse.unitConfig.ConditionUser = lib.mkDefault "!@system";
   };
 }

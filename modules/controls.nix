@@ -43,7 +43,7 @@ in
       description = "Game mode slider actions";
       wantedBy = [ "graphical-session.target" ];
       partOf = [ "graphical-session.target" ];
-      unitConfig.ConditionUser = "!@system";
+      unitConfig.ConditionUser = lib.mkDefault "!@system";
       serviceConfig = {
         ExecStart = "${python}/bin/python3 ${p.portRootfs "usr/bin/nx809j-slider"}";
         Restart = "on-failure";
