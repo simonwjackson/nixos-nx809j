@@ -13,6 +13,7 @@ the port (Reixo0/nx809j-mainline) and of the kernel:
 | `bootchain/canoe/canoe-esp-boot-root.patch` | a change to Canoe: GPL-3.0, the licence of its tree (`GPL-3.0.txt`) |
 | `pkgs/patches/base-manager-fix-cleanup-of-multiplexed-bearers.patch` | ModemManager's upstream fix (GPL-2.0-or-later) |
 | `pkgs/patches/keep-modems-through-suspend.patch` | a change to NetworkManager (GPL-2.0-or-later) |
+| `pkgs/patches/keep-wowlan-connected-on-wake.patch` | Phonewave's change to NetworkManager (GPL-2.0-or-later), from `image/recipes/networkmanager-denial` |
 
 Every other file the system uses from the port is read from the
 `nx809j-port` flake input, not copied here. The phone's firmware is

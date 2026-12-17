@@ -1,6 +1,14 @@
 # Wi-Fi: Qualcomm "peach" (WCN7880) on PCIe with ath12k, through
 # NetworkManager. From the port's device/rootfs: nx809j-wifi-mac (+ its
 # service) and NetworkManager's 60-nx809j-wifi-mac.conf.
+#
+# Wake-on-WLAN (Phonewave's 70-phone-wowlan.conf and networkmanager-denial):
+# ath12k offers it, so Wi-Fi stays associated through s2idle.
+# NetworkManager keeps a device with wake-on-WLAN up when the phone
+# sleeps, but on wake it used to take it down and reconnect (4-8 s of
+# deauth, scan and DHCP). Its patch keeps it up on wake as well and renews
+# the DHCP lease in place. nx809j-sleep (./sleep.nix) still sets the wake
+# triggers it wants just before it suspends.
 {
   config,
   lib,
@@ -24,9 +32,25 @@ in
     '';
   };
 
+  options.hardware.nx809j.wifi.wakeOnWlan = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = ''
+      Keep Wi-Fi associated through sleep: NetworkManager's
+      wifi.wake-on-wlan defaults to disconnect, and its patch keeps the
+      link up on wake. Off, NetworkManager reconnects after every wake.
+    '';
+  };
+
   config = lib.mkIf cfg.enable {
     networking.networkmanager = {
       enable = lib.mkDefault true;
+      # keep-modems-through-suspend and keep-wowlan-connected-on-wake
+      # (../pkgs/default.nix).
+      package = p.networkmanager;
+      # 4: wake only when the access point is lost (NetworkManager's
+      # NMSettingWirelessWakeOnWLan), as Phonewave's 70-phone-wowlan.conf.
+      connectionConfig."wifi.wake-on-wlan" = lib.mkIf cfg.wifi.wakeOnWlan (lib.mkDefault 4);
       # Keep the address nx809j-wifi-mac set from persist: the phone's own
       # address, the one routers know.
       wifi.macAddress = "preserve";

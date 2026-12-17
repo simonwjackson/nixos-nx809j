@@ -70,12 +70,16 @@ in
             StateDirectory = "nx809j-sleep";
           };
         };
-        # Runs before logind tells NetworkManager the system has resumed.
-        environment.etc."systemd/system-sleep/nx809j-wowlan".source =
-          pkgs.writeShellScript "nx809j-wowlan" ''
+        # The port's way around NetworkManager's teardown on wake: disarm
+        # wake-on-WLAN before logind tells NetworkManager the system has
+        # resumed. With wifi.wakeOnWlan, NetworkManager's own patch keeps
+        # the link and renews DHCP (./network.nix), so this hook is off.
+        environment.etc."systemd/system-sleep/nx809j-wowlan" = lib.mkIf (!cfg.wifi.wakeOnWlan) {
+          source = pkgs.writeShellScript "nx809j-wowlan" ''
             export PATH=${pkgs.iw}/bin:$PATH
             exec ${pkgs.runtimeShell} ${p.portRootfs "usr/lib/systemd/system-sleep/nx809j-wowlan"} "$@"
           '';
+        };
 
         # No sleep while anything is on the USB-C port: resume while docked
         # (USB host mode, DisplayPort) broke the dock's hub and reset the

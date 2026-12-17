@@ -24,7 +24,7 @@ in
   config = lib.mkIf (cfg.enable && cfg.modem.enable) {
     networking.modemmanager.enable = true;
     networking.modemmanager.package = p.modemmanager;
-    networking.networkmanager.package = p.networkmanager;
+    # NetworkManager's keep-modems-through-suspend patch: ./network.nix.
 
     systemd.services.ModemManager = {
       # The modem stays up through s2idle and wakes the phone for calls and

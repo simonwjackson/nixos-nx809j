@@ -168,7 +168,12 @@ rec {
   # NetworkManager that leaves modems to ModemManager's own suspend
   # handling; without it mobile data dropped at every s2idle entry.
   networkmanager = pkgs.networkmanager.overrideAttrs (old: {
-    patches = (old.patches or [ ]) ++ [ ./patches/keep-modems-through-suspend.patch ];
+    patches = (old.patches or [ ]) ++ [
+      ./patches/keep-modems-through-suspend.patch
+      # Phonewave's networkmanager-denial (image/recipes): Wi-Fi with
+      # wake-on-WLAN stays up on wake, its DHCP lease renewed in place.
+      ./patches/keep-wowlan-connected-on-wake.patch
+    ];
   });
 
   # Switch Canoe's default entry between Linux and Android from Linux.
