@@ -6,6 +6,11 @@
 # Exception to "sources are flake inputs": Mu-Silicium itself
 # (../bootchain/esp/mu-silicium-source.nix) needs four of its submodules,
 # recursively, and not the rest, which a flake input cannot select.
+#
+# Data, not sources: npud's frame-generation weights
+# (./npud-fg-weights/default.nix) fetch the RIFE checkpoint and a Sintel
+# frame by hash, so only a system that turns frame generation on downloads
+# them.
 inputs:
 let
   # A flake file input is stored as `source`; tools that read a file's name
@@ -34,6 +39,10 @@ in
   phonewave = inputs.nx809j-phonewave;
   # Phonewave upstream (denialwm): npud.
   phonewaveNpud = inputs.nx809j-phonewave-npud;
+  # denial-gaming: export_rife422.py, which makes npud's RIFE weights.
+  denialGaming = inputs.nx809j-denial-gaming;
+  # Practical-RIFE: the RIFE checkpoint's licence (MIT) and README.
+  practicalRife = inputs.nx809j-practical-rife;
   # tqftpserv 1.3 (the port's fedora/rpm/tqftpserv.spec).
   tqftpserv = inputs.nx809j-tqftpserv;
   # The Iris VA-API driver at the commit the port packages.

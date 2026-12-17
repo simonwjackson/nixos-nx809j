@@ -43,6 +43,16 @@
       url = "github:denialwm/phonewave/b24b025fe929eaddbe7804666b8ef3cd4721c905";
       flake = false;
     };
+    # npud's frame-generation weights (pkgs/npud-fg-weights): denial-gaming's
+    # export_rife422.py, and Practical-RIFE for its licence and README.
+    nx809j-denial-gaming = {
+      url = "github:denialwm/denial-gaming/0e53d3e92265606780ae21e83dfde11f93b99c5d";
+      flake = false;
+    };
+    nx809j-practical-rife = {
+      url = "github:hzwer/Practical-RIFE/bbfd2ea90910789a860ea3e2b32a240cd577b75e";
+      flake = false;
+    };
     nx809j-tqftpserv = {
       url = "github:linux-msm/tqftpserv/b31de6db4f31d09119293203d39636b827f16321";
       flake = false;
@@ -127,6 +137,8 @@
         // {
           kernel = crossKernel.kernel;
           kernel-config = crossKernel.kernelConfig;
+          # npud's frame-generation weights (docs/npu.md has each system's hash).
+          npud-fg-weights = (import ./pkgs/build.nix { inherit pkgs sources; }).npudFgWeights;
         }
         // lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == "aarch64-linux") (
           let
