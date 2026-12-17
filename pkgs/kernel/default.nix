@@ -91,6 +91,11 @@ let
   #              app from a CMA block taken at module load, and releases
   #              its objects without a full RCU wait (docs/fingerprint.md).
   #              Drop them when nx809j-linux moves past 556e3ced8.
+  #   0030       the watchdog core feeds the watchdog while a system sleep
+  #              transition has user space (systemd, its pinger) frozen, for
+  #              at most one timeout: a slow device suspend or resume (a
+  #              3 s Wi-Fi wake, a 10 s remoteproc wait) fired the pretimeout
+  #              panic and reset the phone in s2idle, with no log.
   patches = [
     ./patches/0001-gen4-channel-binding.patch
     ./patches/0002-adc-hardware-enums.patch
@@ -121,6 +126,7 @@ let
     ./patches/0027-goodix-fp-s2idle.patch
     ./patches/0028-qcomtee-cma-ta-block.patch
     ./patches/0029-qcomtee-expedite-rcu.patch
+    ./patches/0030-watchdog-feed-while-frozen.patch
   ]
   ++ extraPatches;
 

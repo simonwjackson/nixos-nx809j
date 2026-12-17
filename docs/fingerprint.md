@@ -120,3 +120,43 @@ only read.
   and keeps its lock there, since fprintd's `ProtectSystem=strict` leaves
   `/run/lock` read-only.
 - Phonewave's `qcom-keymint` proxy (for Android containers) is not here.
+
+## Handoff (2026-12-17, wip/fingerprint-s2idle): the s2idle reset
+
+Paused for the move to linux-perpetua. What was found, and what is left.
+
+- **Lead: the hardware watchdog, not the trusted app.** systemd pings
+  `qcom_wdt` (`90-nx809j-watchdog.conf`: 30 s, pretimeout 10 s, governor
+  panic). A sleep freezes systemd at PM_SUSPEND_PREPARE; `qcom_wdt` stops
+  only in its late suspend and starts again in its early resume, and
+  systemd is thawed last. The journals show 3.4-3.7 s Wi-Fi WoW waits and
+  10 s glink waits inside suspend and resume, and the reset always comes
+  with "PM: suspend entry" as the last line (the journal is frozen).
+  Inferred, not proven.
+- **Test:** an ABL boot (mode 2) with secure storage and fprintd running
+  and the runtime watchdog off (`RuntimeWatchdogUSec=0` at run time):
+  259 good sleeps over 82 min, no reset (three earlier ABL boots reset
+  after 17, 46 and 262 sleeps). Wi-Fi broke during it, so the last 35 min
+  slept on mobile data, 2-7 min per sleep.
+- **Fix, built, not tested on the phone:** `pkgs/kernel/patches/0030`:
+  the watchdog core pings from its worker between PM_SUSPEND_PREPARE and
+  PM_POST_SUSPEND, for at most one timeout, so a real hang still resets.
+  Next: boot it on ABL with the watchdog on, soak 1 h / 500+ sleeps.
+  Propose it upstream (Perpetua, the port) only after that.
+- **Wi-Fi on ABL:** `ath12k ... failed to wakeup from wow: -110`, then
+  `failed to resume core: -110`; Wi-Fi stayed dead 17 min until
+  nx809j-sleep reloaded the driver, then broke again. Seen on Mu boots
+  too (the same message in most boots since 2026-12-15), so not
+  ABL-specific as far as the logs show. Perpetua turns WoWLAN off on this
+  phone (e5232801c81d, 186c0b08bfbf).
+- **No crash logs on this chain:** after a forced panic (`sysrq c`) on
+  both Mu and the ABL boot, the 2 MiB at 0xE2000000 came back with ~1.5 %
+  of its bytes changed and no panic text: the warm reset does not keep
+  that RAM here (ramoops "uncorrectable error in header" every boot).
+  The PMIC's PON registers (`/sys/kernel/debug/regmap/0-00`, 0x8c0-0x8cf)
+  are the only reset evidence left.
+- **Perpetua:** no commit there names a fingerprint s2idle fix. Its
+  `tee-fp` returned -EBUSY in suspend while the gum5228 was powered until
+  73562389b303 (2026-12-17); qcomtee is upstream plus one CMA patch.
+- **Secure storage** made no persist writes (persist equals the
+  before-fingerprint backup, checked 2026-12-17 15:00).

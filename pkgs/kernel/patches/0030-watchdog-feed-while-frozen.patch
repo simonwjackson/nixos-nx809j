@@ -1,0 +1,240 @@
+From a58a054b123c7b09e9ebb2130fc29cfd9579bfeb Mon Sep 17 00:00:00 2001
+From: "Simon W. Jackson" <simon@simonwjackson.io>
+Date: Thu, 17 Dec 2026 15:38:07 -0700
+Subject: [PATCH] watchdog: core: feed the watchdog while user space is frozen
+ for sleep
+
+A system sleep transition freezes user space, and with it the daemon that
+pings the watchdog (systemd's RuntimeWatchdogSec), at PM_SUSPEND_PREPARE.
+Most drivers stop the hardware only in a suspend callback, qcom-wdt in its
+late one, and start it again in their resume callback, long before user
+space is thawed. Every device that takes seconds to suspend or resume
+spends the watchdog's time: on a phone that sleeps every few seconds, a
+Wi-Fi resume that waits 3 s for its firmware, or a remote processor that
+does not answer for 10 s, is enough to fire the pretimeout or the reset of
+a system that is not hung. Nothing is logged: the journal is frozen too.
+
+Feed the watchdog from the core's ping worker from PM_SUSPEND_PREPARE to
+PM_POST_SUSPEND, for at most one timeout. After that the watchdog runs out
+as if user space had stopped pinging, so a transition that really hangs
+still resets the system. The worker pings at half the time to the
+pretimeout, if one is set. Thawing counts as a ping from user space.
+
+Drivers that set WDOG_NO_PING_ON_SUSPEND keep their behaviour; the PM
+notifier is now registered for every watchdog.
+---
+ drivers/watchdog/watchdog_core.c | 26 ++++-----
+ drivers/watchdog/watchdog_core.h |  2 +
+ drivers/watchdog/watchdog_dev.c  | 90 +++++++++++++++++++++++++++++---
+ include/linux/watchdog.h         |  2 +
+ 4 files changed, 102 insertions(+), 18 deletions(-)
+
+diff --git a/drivers/watchdog/watchdog_core.c b/drivers/watchdog/watchdog_core.c
+index 2948fe52e093..676f704b0608 100644
+--- a/drivers/watchdog/watchdog_core.c
++++ b/drivers/watchdog/watchdog_core.c
+@@ -203,12 +203,18 @@ static int watchdog_pm_notifier(struct notifier_block *nb, unsigned long mode,
+ 	case PM_HIBERNATION_PREPARE:
+ 	case PM_RESTORE_PREPARE:
+ 	case PM_SUSPEND_PREPARE:
+-		ret = watchdog_dev_suspend(wdd);
++		if (test_bit(WDOG_NO_PING_ON_SUSPEND, &wdd->status))
++			ret = watchdog_dev_suspend(wdd);
++		else
++			ret = watchdog_dev_freeze(wdd);
+ 		break;
+ 	case PM_POST_HIBERNATION:
+ 	case PM_POST_RESTORE:
+ 	case PM_POST_SUSPEND:
+-		ret = watchdog_dev_resume(wdd);
++		if (test_bit(WDOG_NO_PING_ON_SUSPEND, &wdd->status))
++			ret = watchdog_dev_resume(wdd);
++		else
++			ret = watchdog_dev_thaw(wdd);
+ 		break;
+ 	}
+ 
+@@ -343,14 +349,11 @@ static int ___watchdog_register_device(struct watchdog_device *wdd)
+ 				wdd->id, ret);
+ 	}
+ 
+-	if (test_bit(WDOG_NO_PING_ON_SUSPEND, &wdd->status)) {
+-		wdd->pm_nb.notifier_call = watchdog_pm_notifier;
+-
+-		ret = register_pm_notifier(&wdd->pm_nb);
+-		if (ret)
+-			pr_warn("watchdog%d: Cannot register pm handler (%d)\n",
+-				wdd->id, ret);
+-	}
++	wdd->pm_nb.notifier_call = watchdog_pm_notifier;
++	ret = register_pm_notifier(&wdd->pm_nb);
++	if (ret)
++		pr_warn("watchdog%d: Cannot register pm handler (%d)\n",
++			wdd->id, ret);
+ 
+ 	return 0;
+ }
+@@ -408,8 +411,7 @@ static void __watchdog_unregister_device(struct watchdog_device *wdd)
+ 	if (test_bit(WDOG_STOP_ON_REBOOT, &wdd->status))
+ 		unregister_reboot_notifier(&wdd->reboot_nb);
+ 
+-	if (test_bit(WDOG_NO_PING_ON_SUSPEND, &wdd->status))
+-		unregister_pm_notifier(&wdd->pm_nb);
++	unregister_pm_notifier(&wdd->pm_nb);
+ 
+ 	watchdog_dev_unregister(wdd);
+ 	ida_free(&watchdog_ida, wdd->id);
+diff --git a/drivers/watchdog/watchdog_core.h b/drivers/watchdog/watchdog_core.h
+index ab825d9f9248..c6d0df65607b 100644
+--- a/drivers/watchdog/watchdog_core.h
++++ b/drivers/watchdog/watchdog_core.h
+@@ -51,6 +51,7 @@ struct watchdog_core_data {
+ 	ktime_t last_keepalive;
+ 	ktime_t last_hw_keepalive;
+ 	ktime_t open_deadline;
++	ktime_t sleep_deadline;
+ 	struct hrtimer timer;
+ 	struct kthread_work work;
+ #if IS_ENABLED(CONFIG_WATCHDOG_HRTIMER_PRETIMEOUT)
+@@ -60,6 +61,7 @@ struct watchdog_core_data {
+ #define _WDOG_DEV_OPEN		0	/* Opened ? */
+ #define _WDOG_ALLOW_RELEASE	1	/* Did we receive the magic char ? */
+ #define _WDOG_KEEPALIVE		2	/* Did we receive a keepalive ? */
++#define _WDOG_SLEEP		3	/* Fed for frozen user space ? */
+ };
+ 
+ /*
+diff --git a/drivers/watchdog/watchdog_dev.c b/drivers/watchdog/watchdog_dev.c
+index e8c1fcb53c56..3ae0063eb585 100644
+--- a/drivers/watchdog/watchdog_dev.c
++++ b/drivers/watchdog/watchdog_dev.c
+@@ -94,7 +94,8 @@ static inline bool watchdog_need_worker(struct watchdog_device *wdd)
+ 	 * running.
+ 	 */
+ 	return (hm && watchdog_active(wdd) && t > hm) ||
+-		(t && !watchdog_active(wdd) && watchdog_hw_running(wdd));
++		(t && !watchdog_active(wdd) && watchdog_hw_running(wdd)) ||
++		test_bit(_WDOG_SLEEP, &wdd->wd_data->status);
+ }
+ 
+ static ktime_t watchdog_next_keepalive(struct watchdog_device *wdd)
+@@ -106,14 +107,25 @@ static ktime_t watchdog_next_keepalive(struct watchdog_device *wdd)
+ 	ktime_t virt_timeout;
+ 	unsigned int hw_heartbeat_ms;
+ 
+-	if (watchdog_active(wdd))
++	hw_heartbeat_ms = min_not_zero(timeout_ms, wdd->max_hw_heartbeat_ms);
++	keepalive_interval = ms_to_ktime(hw_heartbeat_ms / 2);
++
++	if (test_bit(_WDOG_SLEEP, &wd_data->status)) {
++		/*
++		 * The last ping for frozen user space comes at sleep_deadline.
++		 * Ping often enough that a pretimeout does not fire between.
++		 */
++		virt_timeout = ktime_add(wd_data->sleep_deadline,
++					 ms_to_ktime(hw_heartbeat_ms));
++		if (wdd->pretimeout && wdd->pretimeout < wdd->timeout)
++			keepalive_interval = ms_to_ktime(min(hw_heartbeat_ms,
++				(wdd->timeout - wdd->pretimeout) * 1000) / 2);
++	} else if (watchdog_active(wdd)) {
+ 		virt_timeout = ktime_add(wd_data->last_keepalive,
+ 					 ms_to_ktime(timeout_ms));
+-	else
++	} else {
+ 		virt_timeout = wd_data->open_deadline;
+-
+-	hw_heartbeat_ms = min_not_zero(timeout_ms, wdd->max_hw_heartbeat_ms);
+-	keepalive_interval = ms_to_ktime(hw_heartbeat_ms / 2);
++	}
+ 
+ 	/*
+ 	 * To ensure that the watchdog times out wdd->timeout seconds
+@@ -1316,6 +1328,72 @@ int watchdog_dev_resume(struct watchdog_device *wdd)
+ 	return ret;
+ }
+ 
++/**
++ * watchdog_dev_freeze() - feed the watchdog while user space is frozen
++ * @wdd: watchdog device
++ *
++ * A system sleep transition freezes user space, and with it the daemon that
++ * pings the watchdog, long before a driver stops the hardware in its own
++ * suspend callback; and it thaws user space only after every device has
++ * resumed. A device that takes long to suspend or resume then makes the
++ * watchdog reset a system that is not hung. Ping from the core's worker
++ * instead, from now until one timeout has passed; after that the watchdog
++ * runs out as if user space had stopped pinging, so a transition that hangs
++ * still resets the system.
++ *
++ * Return: 0, or the error of the ping.
++ */
++int watchdog_dev_freeze(struct watchdog_device *wdd)
++{
++	struct watchdog_core_data *wd_data = wdd->wd_data;
++	int ret = 0;
++
++	if (!wd_data)
++		return 0;
++
++	mutex_lock(&wd_data->lock);
++	if (watchdog_active(wdd) && watchdog_hw_running(wdd)) {
++		wd_data->sleep_deadline = ktime_add(ktime_get(),
++					ms_to_ktime(wdd->timeout * 1000));
++		set_bit(_WDOG_SLEEP, &wd_data->status);
++		ret = __watchdog_ping(wdd);
++	}
++	mutex_unlock(&wd_data->lock);
++
++	return ret;
++}
++
++/**
++ * watchdog_dev_thaw() - hand the watchdog back to user space
++ * @wdd: watchdog device
++ *
++ * Counts the end of the transition as a ping from user space, which could
++ * not ping while frozen, and stops the core's pings unless needed otherwise.
++ *
++ * Return: 0, or the error of the ping.
++ */
++int watchdog_dev_thaw(struct watchdog_device *wdd)
++{
++	struct watchdog_core_data *wd_data = wdd->wd_data;
++	int ret = 0;
++
++	if (!wd_data)
++		return 0;
++
++	mutex_lock(&wd_data->lock);
++	if (test_and_clear_bit(_WDOG_SLEEP, &wd_data->status)) {
++		if (watchdog_active(wdd) && watchdog_hw_running(wdd)) {
++			wd_data->last_keepalive = ktime_get();
++			ret = __watchdog_ping(wdd);
++		} else {
++			watchdog_update_worker(wdd);
++		}
++	}
++	mutex_unlock(&wd_data->lock);
++
++	return ret;
++}
++
+ module_param(handle_boot_enabled, bool, 0444);
+ MODULE_PARM_DESC(handle_boot_enabled,
+ 	"Watchdog core auto-updates boot enabled watchdogs before userspace takes over (default="
+diff --git a/include/linux/watchdog.h b/include/linux/watchdog.h
+index 29cd03686154..fe23e281668f 100644
+--- a/include/linux/watchdog.h
++++ b/include/linux/watchdog.h
+@@ -229,6 +229,8 @@ extern int watchdog_register_device(struct watchdog_device *);
+ extern void watchdog_unregister_device(struct watchdog_device *);
+ int watchdog_dev_suspend(struct watchdog_device *wdd);
+ int watchdog_dev_resume(struct watchdog_device *wdd);
++int watchdog_dev_freeze(struct watchdog_device *wdd);
++int watchdog_dev_thaw(struct watchdog_device *wdd);
+ 
+ int watchdog_set_last_hw_keepalive(struct watchdog_device *, unsigned int);
+ 
+-- 
+2.53.0
+
