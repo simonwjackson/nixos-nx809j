@@ -5,7 +5,7 @@
 }:
 rustPlatform.buildRustPackage {
   pname = "steinerd";
-  version = "0.1.0-unstable-2026-11-14";
+  version = "0.1.0-unstable-2026-12-17";
   src = "${phonewave}/services/sensors/steinerd";
   cargoLock.lockFile = "${phonewave}/services/sensors/steinerd/Cargo.lock";
 
@@ -20,7 +20,7 @@ rustPlatform.buildRustPackage {
 
   meta = {
     description = "Phonewave service for Qualcomm sensors over QRTR";
-    homepage = "https://github.com/Reixo0/phonewave";
+    homepage = "https://github.com/denialwm/phonewave";
     license = lib.licenses.mit;
     platforms = [ "aarch64-linux" ];
     mainProgram = "steinerd";

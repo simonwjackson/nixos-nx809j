@@ -33,17 +33,25 @@
       url = "github:linux-msm/hexagonrpc/da7a3742ab8d5273a281b70ee11f16fb2cb6a690";
       flake = false;
     };
+    # Phonewave main: steinerd (sensors), hapticd (vibration) and the
+    # image's configs for them.
     nx809j-phonewave = {
+      url = "github:denialwm/phonewave/452024ed422953b833951d270f3c09f329430c6e";
+      flake = false;
+    };
+    # The cameras (braun, braun-loopback's v4l2loopback webcams and the
+    # sensor profiles) stay on the Reixo0 fork, now Reixo0/larks-phone:
+    # braun-loopback is not in denialwm/phonewave.
+    nx809j-phonewave-camera = {
       url = "github:Reixo0/phonewave/2d774032405b97f9294e21b15882702bd32362cc";
       flake = false;
     };
-    # npud (the NPU daemon), from Phonewave: the pin above is the Reixo0
-    # fork, which has no npud. This is the integration fork
-    # recompithecus/phonewave, tag integration/2026-12-17-d8a8773f2a2c:
-    # upstream b24b025 and local/npud-socket-path (npud also listens on
-    # /run/npud/socket; denialwm/phonewave#63).
+    # npud (the NPU daemon): the integration fork recompithecus/phonewave,
+    # tag integration/2026-12-17-371ab7c74705: Phonewave main 452024e and
+    # local/npud-socket-path (npud also listens on /run/npud/socket;
+    # denialwm/phonewave#63).
     nx809j-phonewave-npud = {
-      url = "github:recompithecus/phonewave/d8a8773f2a2c611c38f05ed30f992f919f6b458c";
+      url = "github:recompithecus/phonewave/371ab7c7470550ae587459924dbfbe9b1e48bdb5";
       flake = false;
     };
     # npud's frame-generation weights (pkgs/npud-fg-weights): denial-gaming's

@@ -7,7 +7,9 @@
 # ADSP boots, so udev starts hexagonrpcd at that device's first event.
 #
 # Vibration: hapticd (org.hapticd.Haptics1) drives the AW86938 motor
-# through evdev force feedback, with Phonewave's config and udev rule.
+# through evdev force feedback, with Phonewave's config and udev rule
+# (70-hapticd-builtin.rules: a force-feedback input that is not on USB,
+# Bluetooth or virtual is the phone's own motor).
 {
   config,
   lib,
@@ -20,10 +22,6 @@ let
   sensorRoot = "${cfg.firmware.package}/share/qcom/kaanapali/Nubia/NX809J";
   fastrpc = "dev-fastrpc\\x2dadsp\\x2dsecure.device";
   motor = "dev-hapticd\\x2dbuiltin.device";
-  hapticRules = pkgs.runCommand "nx809j-hapticd-rules" { } ''
-    install -Dm644 ${p.phonewaveRootfs}/usr/lib/udev/rules.d/70-hapticd-aw86927-haptics.rules \
-      $out/lib/udev/rules.d/70-hapticd-aw86927-haptics.rules
-  '';
 in
 {
   config = lib.mkIf cfg.enable {
@@ -41,7 +39,7 @@ in
     ];
     systemd.services.steinerd.wantedBy = [ "multi-user.target" ];
 
-    services.udev.packages = [ hapticRules ];
+    services.udev.packages = [ p.hapticd ];
     # hapticd finds tagged motors once, at start; the motor appears about
     # 0.5 s after multi-user units start. Start it from the motor's device.
     services.udev.extraRules = ''
@@ -52,7 +50,7 @@ in
       requires = [ motor ];
       after = [ motor ];
     };
-    environment.etc."hapticd/config.json".source = "${p.phonewaveRootfs}/etc/hapticd/config.json";
+    environment.etc."hapticd/config.json".source = "${p.phonewaveImage}/etc/hapticd/config.json";
 
     # As the port's fedora/phonewave-nx809j service: no write access to the
     # firmware or persist, and no ADSP restart on failure.

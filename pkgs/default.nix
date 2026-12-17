@@ -24,12 +24,16 @@ let
     else
       throw "nx809j: the port has no ${path} any more";
   rootfs = "device/rootfs";
-  phonewaveRootfs = "${sources.phonewave}/devices/nx809j/rootfs";
+  # The camera pin's nx809j files: braun's profiles, braun-loopback's module
+  # options.
+  cameraRootfs = "${sources.phonewaveCamera}/devices/nx809j/rootfs";
+  # What Phonewave's image gives every phone (hapticd's config).
+  phonewaveImage = "${sources.phonewave}/image/rootfs";
 in
 rec {
   inherit portFile;
   portRootfs = path: portFile "${rootfs}/${path}";
-  inherit phonewaveRootfs;
+  inherit cameraRootfs phonewaveImage;
 
   # The AudioReach topology, built from source (redistributable).
   audioTopology = pkgs.callPackage ./audio-topology.nix {
@@ -99,7 +103,7 @@ rec {
   # Phonewave services (MIT): sensors, vibration, cameras.
   steinerd = pkgs.callPackage ./phonewave/steinerd.nix { inherit (sources) phonewave; };
   hapticd = pkgs.callPackage ./phonewave/hapticd.nix { inherit (sources) phonewave; };
-  braun = pkgs.callPackage ./phonewave/braun.nix { inherit (sources) phonewave; };
+  braun = pkgs.callPackage ./phonewave/braun.nix { phonewave = sources.phonewaveCamera; };
 
   # Qualcomm's FastRPC userspace for the CDSP (cdsprpcd, libcdsprpc).
   fastrpc = pkgs.callPackage ./fastrpc.nix { src = sources.fastrpc; };

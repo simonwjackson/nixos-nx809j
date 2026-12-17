@@ -30,14 +30,14 @@ in
           "ov02f10"
         ])
         (name: {
-          source = "${p.phonewaveRootfs}/etc/${name}";
+          source = "${p.cameraRootfs}/etc/${name}";
         })
       // {
         "braun/loopback.toml".source = ../device/loopback.toml;
       };
 
     boot.kernelModules = [ "v4l2loopback" ];
-    boot.extraModprobeConfig = builtins.readFile "${p.phonewaveRootfs}/usr/lib/modprobe.d/braun-loopback.conf";
+    boot.extraModprobeConfig = builtins.readFile "${p.cameraRootfs}/usr/lib/modprobe.d/braun-loopback.conf";
 
     # Upstream's braun.sysusers. The system bus starts the daemon.
     users.groups.braun = { };

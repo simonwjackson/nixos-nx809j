@@ -191,6 +191,23 @@
     "nx809j-phonewave": {
       "flake": false,
       "locked": {
+        "lastModified": 1797511435,
+        "narHash": "sha256-kirUqyP5XKA1igDyxGg91HA5b7OIZb7+z45sP+hsbZU=",
+        "owner": "denialwm",
+        "repo": "phonewave",
+        "rev": "452024ed422953b833951d270f3c09f329430c6e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "denialwm",
+        "repo": "phonewave",
+        "rev": "452024ed422953b833951d270f3c09f329430c6e",
+        "type": "github"
+      }
+    },
+    "nx809j-phonewave-camera": {
+      "flake": false,
+      "locked": {
         "lastModified": 1794693088,
         "narHash": "sha256-mPCYFqlGFin73jaf8V9WIAfYi2cJZ/sj1QFM28pTOW0=",
         "owner": "Reixo0",
@@ -208,17 +225,17 @@
     "nx809j-phonewave-npud": {
       "flake": false,
       "locked": {
-        "lastModified": 1797485725,
-        "narHash": "sha256-7m2oyAYifaxxuVQr4b12z1uQd96nl8+2L3j6re2ytAM=",
+        "lastModified": 1797529913,
+        "narHash": "sha256-/UUuTi+IMyRvv4BCvRErxda2rP3JmovvDKw0j2JrQeQ=",
         "owner": "recompithecus",
         "repo": "phonewave",
-        "rev": "d8a8773f2a2c611c38f05ed30f992f919f6b458c",
+        "rev": "371ab7c7470550ae587459924dbfbe9b1e48bdb5",
         "type": "github"
       },
       "original": {
         "owner": "recompithecus",
         "repo": "phonewave",
-        "rev": "d8a8773f2a2c611c38f05ed30f992f919f6b458c",
+        "rev": "371ab7c7470550ae587459924dbfbe9b1e48bdb5",
         "type": "github"
       }
     },
@@ -287,6 +304,7 @@
         "nx809j-linux": "nx809j-linux",
         "nx809j-mu-silicium": "nx809j-mu-silicium",
         "nx809j-phonewave": "nx809j-phonewave",
+        "nx809j-phonewave-camera": "nx809j-phonewave-camera",
         "nx809j-phonewave-npud": "nx809j-phonewave-npud",
         "nx809j-port": "nx809j-port",
         "nx809j-practical-rife": "nx809j-practical-rife",

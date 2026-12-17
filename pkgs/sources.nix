@@ -35,9 +35,11 @@ in
   audioreach = inputs.nx809j-audioreach;
   # hexagonrpc at the commit the port packages.
   hexagonrpc = inputs.nx809j-hexagonrpc;
-  # Phonewave: steinerd (sensors), hapticd (vibration), braun (cameras).
+  # Phonewave main: steinerd (sensors), hapticd (vibration).
   phonewave = inputs.nx809j-phonewave;
-  # Phonewave upstream (denialwm): npud.
+  # The Reixo0 fork: braun and braun-loopback (cameras).
+  phonewaveCamera = inputs.nx809j-phonewave-camera;
+  # The integration fork recompithecus/phonewave: npud.
   phonewaveNpud = inputs.nx809j-phonewave-npud;
   # denial-gaming: export_rife422.py, which makes npud's RIFE weights.
   denialGaming = inputs.nx809j-denial-gaming;

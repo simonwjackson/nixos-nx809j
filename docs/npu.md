@@ -81,7 +81,10 @@ Phonewave's npud ([pkgs/phonewave/npud.nix](../pkgs/phonewave/npud.nix),
 [modules/npud.nix](../modules/npud.nix)) serves FSR 4.1.1 INT8 upscaling
 and RIFE v4.22-lite frame generation, for denial-gaming's `denial-ffx`
 layer and Gamescope. The unit is upstream's (root, groups `fastrpc` and
-`video`, `/var/cache/npud`, `/var/lib/npud`, `/run/npud`).
+`video`, `/var/cache/npud`, `/var/lib/npud`, `/run/npud`). npud takes its
+folders and files as options (`--cache`, `--qnn`, `--fg-weights`,
+`--socket`, `--socket-group`); it reads no `NPUD_*` variables since
+Phonewave 2a2450f8. Only the client, `npud-test`, reads `NPUD_SOCKET`.
 `npud-test WEIGHTS.bin - - 960 540 20` pings it, makes an FSR 4 session
 and times runs; FSR 4's 128 KB weights come from a game's own DLL, and any
 131072-byte file works as a test.
