@@ -137,6 +137,10 @@ let
     ];
     postPatch = (old.postPatch or "") + ''
       cp ${fp}/uff/libfprint/uff.c libfprint/drivers/uff.c
+      # This kernel's driver for the sensor is goodix-tee-fp (see the top).
+      substituteInPlace libfprint/drivers/uff.c --replace-fail \
+        '.platform_driver = "tee-fp", .platform_compatible = "goodix,gum5228"' \
+        '.platform_driver = "goodix-tee-fp", .platform_compatible = "goodix,gum5228"'
       cp ${fp}/uff/libfprint/test-uff-suspend.c tests/test-uff-suspend.c
     '';
     env = (old.env or { }) // {
