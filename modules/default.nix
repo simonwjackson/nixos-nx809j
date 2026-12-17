@@ -85,6 +85,8 @@ in
     ./gnss.nix
     ./usb-gadget.nix
     ./npu.nix
+    ./qnn.nix
+    ./npud.nix
   ];
 
   options.hardware.nx809j = {

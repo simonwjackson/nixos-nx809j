@@ -32,6 +32,8 @@ in
   hexagonrpc = inputs.nx809j-hexagonrpc;
   # Phonewave: steinerd (sensors), hapticd (vibration), braun (cameras).
   phonewave = inputs.nx809j-phonewave;
+  # Phonewave upstream (denialwm): npud.
+  phonewaveNpud = inputs.nx809j-phonewave-npud;
   # tqftpserv 1.3 (the port's fedora/rpm/tqftpserv.spec).
   tqftpserv = inputs.nx809j-tqftpserv;
   # The Iris VA-API driver at the commit the port packages.

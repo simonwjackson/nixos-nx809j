@@ -188,6 +188,23 @@
         "type": "github"
       }
     },
+    "nx809j-phonewave-npud": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797440742,
+        "narHash": "sha256-QMLMAj/54Ex8Nqr9QySd5qkU789tfQcu+CMpLhblTgg=",
+        "owner": "denialwm",
+        "repo": "phonewave",
+        "rev": "b24b025fe929eaddbe7804666b8ef3cd4721c905",
+        "type": "github"
+      },
+      "original": {
+        "owner": "denialwm",
+        "repo": "phonewave",
+        "rev": "b24b025fe929eaddbe7804666b8ef3cd4721c905",
+        "type": "github"
+      }
+    },
     "nx809j-port": {
       "flake": false,
       "locked": {
@@ -235,6 +252,7 @@
         "nx809j-linux": "nx809j-linux",
         "nx809j-mu-silicium": "nx809j-mu-silicium",
         "nx809j-phonewave": "nx809j-phonewave",
+        "nx809j-phonewave-npud": "nx809j-phonewave-npud",
         "nx809j-port": "nx809j-port",
         "nx809j-tqftpserv": "nx809j-tqftpserv"
       }

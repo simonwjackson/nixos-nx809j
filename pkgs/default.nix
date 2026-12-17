@@ -104,6 +104,27 @@ rec {
   # Qualcomm's FastRPC userspace for the CDSP (cdsprpcd, libcdsprpc).
   fastrpc = pkgs.callPackage ./fastrpc.nix { src = sources.fastrpc; };
 
+  # The QNN runtime, its headers, npud and their Python (./qnn), from a
+  # package set that allows exactly those unfree packages. Only
+  # ../modules/qnn.nix uses it, when its option accepts the licence.
+  qnn =
+    let
+      names =
+        (import ./qnn {
+          pkgs = null;
+          fastrpc = null;
+          phonewave = null;
+        }).unfreeNames;
+    in
+    import ./qnn {
+      pkgs = import pkgs.path {
+        localSystem = pkgs.stdenv.hostPlatform.system;
+        config.allowUnfreePredicate = p: builtins.elem (lib.getName p) names;
+      };
+      inherit fastrpc;
+      phonewave = sources.phonewaveNpud;
+    };
+
   # VA-API decode through the Iris V4L2 decoder, with the port's patches.
   irisVaapi = pkgs.callPackage ./iris-vaapi.nix {
     src = sources.irisVaapi;

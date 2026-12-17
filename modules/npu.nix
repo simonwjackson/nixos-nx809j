@@ -14,7 +14,14 @@
 # ADSP (./audio.nix, ./sensors.nix); upstream's 60-fastrpc.rules would start
 # adsprpcd on the ADSP's node.
 #
-# Smoke test, as root: fastrpc_test -d 3 -U 1 -t linux -a v75
+# Access: /dev/fastrpc-cdsp is root:fastrpc 0640 (libcdsprpc opens it read-only);
+# `npu.users` join the group. A group, not a udev uaccess tag: uaccess
+# follows the active seat session only, and the phone's NPU users include
+# services and nested sessions (Korri's games run as their own user). The
+# secure node stays root-only.
+#
+# Status: nx809j-npu-status (../device/nx809j-npu-status.py), for the user
+# who runs it. Smoke test, as root: fastrpc_test -d 3 -U 1 -t linux -a v75
 {
   config,
   lib,
@@ -34,19 +41,36 @@ let
   # The kernel creates the node when the CDSP's FastRPC GLINK channel opens,
   # after remoteproc booted the CDSP. Start at that device event.
   device = "dev-fastrpc\\x2dcdsp.device";
+
+  status = pkgs.writers.writePython3Bin "nx809j-npu-status" {
+    flakeIgnore = [ "E501" ];
+  } (builtins.readFile ../device/nx809j-npu-status.py);
 in
 {
-  options.hardware.nx809j.npu.enable = lib.mkOption {
-    type = lib.types.bool;
-    default = true;
-    description = "FastRPC to the CDSP (Qualcomm fastrpc, cdsprpcd). Programs that use it join the fastrpc group.";
+  options.hardware.nx809j.npu = {
+    enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "FastRPC to the CDSP (Qualcomm fastrpc, cdsprpcd). Programs that use it join the fastrpc group.";
+    };
+    users = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      example = [ "alice" ];
+      description = "Users who may use the NPU: they join the fastrpc group, which opens /dev/fastrpc-cdsp.";
+    };
   };
 
   config = lib.mkIf (cfg.enable && cfg.npu.enable) {
     environment.systemPackages = [
       fastrpc
       cdspLibs
+      status
     ];
+
+    users.users = lib.genAttrs cfg.npu.users (_: {
+      extraGroups = [ "fastrpc" ];
+    });
 
     # Upstream's sysusers group; programs that use the CDSP join it.
     users.groups.fastrpc = { };
