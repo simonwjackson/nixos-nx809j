@@ -51,6 +51,10 @@ in
   irisVaapi = inputs.nx809j-iris-vaapi;
   # Qualcomm's FastRPC userspace, tag v1.0.10.
   fastrpc = inputs.nx809j-fastrpc;
+  # The fingerprint stack's TEE client libraries (./fingerprint).
+  quicTeec = inputs.nx809j-quic-teec;
+  qcbor = inputs.nx809j-qcbor;
+  minkipc = inputs.nx809j-minkipc;
   # Mu's Python tooling and its OneCrypto dependency.
   edk2PytoolLibrary = named "edk2_pytool_library-0.23.18-py3-none-any.whl" inputs.edk2-pytool-library;
   edk2PytoolExtensions = named "edk2_pytool_extensions-0.31.4-py3-none-any.whl" inputs.edk2-pytool-extensions;

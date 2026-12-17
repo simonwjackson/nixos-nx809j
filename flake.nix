@@ -22,7 +22,7 @@
       flake = false;
     };
     nx809j-mu-silicium = {
-      url = "github:Reixo0/mu-silicium-nx809j/1379a965ebc223f6dfd953465a3fb81b6fd917f6";
+      url = "github:Reixo0/mu-silicium-nx809j/a8138562ef4b4b8e9655b9e945ff708c1ab468d0";
       flake = false;
     };
     nx809j-audioreach = {
@@ -73,6 +73,20 @@
       flake = false;
     };
     # Qualcomm's FastRPC userspace for the CDSP, tag v1.0.10.
+    # The fingerprint stack's TEE client libraries, at the commits Phonewave
+    # pins (image/recipes/fingerprint-phonewave/PKGBUILD).
+    nx809j-quic-teec = {
+      url = "github:qualcomm/quic-teec/736419e25a2036aac3292a10a93e394a90750ca3";
+      flake = false;
+    };
+    nx809j-qcbor = {
+      url = "github:laurencelundblade/QCBOR/a3fce5f34d7b30f12d7b9161185171c6fe137737";
+      flake = false;
+    };
+    nx809j-minkipc = {
+      url = "github:qualcomm/minkipc/6ab4aedfbbacd366f0e064c1c72b09ad54b31761";
+      flake = false;
+    };
     nx809j-fastrpc = {
       url = "github:qualcomm/fastrpc/84e3eff90ab902b39ec07eb1b4a87d796b507fcc";
       flake = false;

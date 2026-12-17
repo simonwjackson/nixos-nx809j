@@ -83,6 +83,14 @@ let
   #              never served at an s2idle resume; 0025 restarts the state
   #              machine and votes again, 0022-0024 give the CRM switch time.
   #              Drop them when nx809j-linux moves past c96958edb.
+  #   0026-0029  the fingerprint's kernel side, from the port's kernel after
+  #              the pin (Reixo0/linux nx809j f54bd115a, 49cfe5bb3, 59bc2d27c,
+  #              556e3ced8; port patches 0340, 0341, 0346, 0347): the
+  #              touchscreen's screen-off FOD release, s2idle while the
+  #              sensor is powered, qcomtee loads the 14 MiB Goodix trusted
+  #              app from a CMA block taken at module load, and releases
+  #              its objects without a full RCU wait (docs/fingerprint.md).
+  #              Drop them when nx809j-linux moves past 556e3ced8.
   patches = [
     ./patches/0001-gen4-channel-binding.patch
     ./patches/0002-adc-hardware-enums.patch
@@ -109,6 +117,10 @@ let
     ./patches/0023-pcie-cesta-d0-settle.patch
     ./patches/0024-pcie-cesta-pc0e-release.patch
     ./patches/0025-pcie-cesta-unstick-d0.patch
+    ./patches/0026-synaptics-fod-release.patch
+    ./patches/0027-goodix-fp-s2idle.patch
+    ./patches/0028-qcomtee-cma-ta-block.patch
+    ./patches/0029-qcomtee-expedite-rcu.patch
   ]
   ++ extraPatches;
 
