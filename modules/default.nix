@@ -75,6 +75,7 @@ in
     ./device.nix
     ./network.nix
     ./modem.nix
+    ./dmail.nix
     ./audio.nix
     ./sensors.nix
     ./sleep.nix

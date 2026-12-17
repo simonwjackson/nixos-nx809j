@@ -104,6 +104,8 @@ rec {
   steinerd = pkgs.callPackage ./phonewave/steinerd.nix { inherit (sources) phonewave; };
   hapticd = pkgs.callPackage ./phonewave/hapticd.nix { inherit (sources) phonewave; };
   braun = pkgs.callPackage ./phonewave/braun.nix { phonewave = sources.phonewaveCamera; };
+  # Phonewave main: dmail, the modem service.
+  dmail = pkgs.callPackage ./phonewave/dmail.nix { inherit (sources) phonewave; };
 
   # Qualcomm's FastRPC userspace for the CDSP (cdsprpcd, libcdsprpc).
   fastrpc = pkgs.callPackage ./fastrpc.nix { src = sources.fastrpc; };

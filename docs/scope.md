@@ -14,10 +14,10 @@ working. It does not choose a desktop, users, a network or a carrier.
 | Modem file system | rmtfs (from copies), tqftpserv 1.3, the DSP crash rules | |
 | Audio | UCM, topology, the audio PD (hexagonrpcd), PipeWire, the port's role sinks | |
 | Wi-Fi, Bluetooth | MAC and Bluetooth addresses from `persist`, power save off, nftables | `wifi.country` |
-| Mobile data | ModemManager (patched), NetworkManager (patched), SIM provisioning | `modem.enable` |
+| Modem | Phonewave's dmail (mobile data IPv4 and IPv6, SMS, VoLTE registration, GNSS) or ModemManager (patched) with NetworkManager (patched) ([modem.md](modem.md)) | `modem.stack`, `modem.apn` |
 | Sensors, vibration | Phonewave's steinerd (light, proximity, orientation) and hapticd | |
 | Cameras | Phonewave's braun and v4l2loopback webcams | `camera.enable` |
-| GNSS | the port's QMI LOC bridge into GeoClue | `gnss.enable` |
+| GNSS | dmail's NMEA socket (or, with ModemManager, the port's QMI LOC bridge) into GeoClue | `gnss.enable` |
 | Video | the Iris VA-API driver | |
 | NPU | the CDSP and FastRPC to it (Qualcomm fastrpc, cdsprpcd); the QNN runtime, ONNX Runtime's QNN EP and npud ([npu.md](npu.md)) | `npu.*` |
 | Sleep | the port's sleep policy, WoWLAN, no sleep while USB-C is in use | `sleep.enable` |

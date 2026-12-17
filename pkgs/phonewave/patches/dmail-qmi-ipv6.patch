@@ -1,0 +1,534 @@
+From 9a2844924b0c458161fd97646277be8b1e86de2b Mon Sep 17 00:00:00 2001
+From: "Simon W. Jackson" <simon@simonwjackson.io>
+Date: Thu, 17 Dec 2026 11:53:43 -0700
+Subject: [PATCH] dmail: IPv6 beside IPv4 on QMI mobile data
+
+QMI runs one IP family per WDS client, so the internet session is now
+two clients on mux 1: IPv4 as before and IPv6 on a second client. The
+session runs when the network takes either family. The link gets the
+network's IPv6 address (/64 from WDS current settings, TLV 0x25) and a
+default route with the same metric, no kernel addresses of its own, and
+resolved gets both families' DNS servers. Data1.Address stays IPv4 when
+there is one. Either family ending ends the session, and both start again
+together.
+---
+ src/bin/dmailctl.rs |   4 +-
+ src/daemon.rs       | 169 +++++++++++++++++++++++++++++++-------------
+ src/data.rs         | 153 ++++++++++++++++++++++++++++++++++++---
+ 3 files changed, 267 insertions(+), 59 deletions(-)
+
+diff --git a/src/bin/dmailctl.rs b/src/bin/dmailctl.rs
+index 789ac1c..f6f1fba 100644
+--- a/src/bin/dmailctl.rs
++++ b/src/bin/dmailctl.rs
+@@ -588,8 +588,8 @@ async fn hold_session(
+     net.set_up(&cfg.ipa_netdev, None)?;
+     let wds = client(service::WDS).await?;
+     data::bind_mux(&wds, endpoint, MUX_ID).await?;
+-    data::prefer_ipv4(&wds).await?;
+-    let handle = match data::start(&wds, apn).await? {
++    data::set_family(&wds, data::IPV4).await?;
++    let handle = match data::start(&wds, apn, data::IPV4).await? {
+         (Ok(handle), _) => handle,
+         (Err(e), why) => return Err(format!("session refused: {e}, {why:?}").into()),
+     };
+diff --git a/src/daemon.rs b/src/daemon.rs
+index f8a5681..94726af 100644
+--- a/src/daemon.rs
++++ b/src/daemon.rs
+@@ -75,6 +75,32 @@ fn qmi_error(what: &str) -> impl FnOnce(qmi::Error) -> String + '_ {
+     move |e| format!("{what}: {e}")
+ }
+ 
++/// Starts the internet session's `family` half on `wds`, a client of its
++/// own, on the data mux; its handle.
++async fn start_family(
++    wds: &Client,
++    endpoint: data::Endpoint,
++    apn: &str,
++    family: u8,
++) -> Result<u32, String> {
++    data::bind_mux(wds, endpoint, MUX_ID)
++        .await
++        .map_err(qmi_error("binding the mux"))?;
++    data::bind_subscription(wds, data::SUBSCRIPTION_PRIMARY)
++        .await
++        .map_err(qmi_error("binding the subscription"))?;
++    data::set_family(wds, family)
++        .await
++        .map_err(qmi_error("IP family"))?;
++    match data::start(wds, apn, family)
++        .await
++        .map_err(qmi_error("starting"))?
++    {
++        (Ok(handle), _) => Ok(handle),
++        (Err(e), why) => Err(format!("refused: {e}, {why}")),
++    }
++}
++
+ pub struct Daemon<'a> {
+     pub ex: &'a LocalExecutor<'static>,
+     pub bus: Bus,
+@@ -346,6 +372,7 @@ impl Daemon<'_> {
+             uim: client(service::UIM)?,
+             nas: client(service::NAS)?,
+             wds: client(service::WDS)?,
++            wds6: client(service::WDS)?,
+             wms: client(service::WMS)?,
+             dpm: client(service::DPM)?,
+             wda: client(service::WDA)?,
+@@ -374,6 +401,7 @@ impl Daemon<'_> {
+             forward(self.ex, m.uim.clone(), Event::Uim, tx.clone()),
+             forward(self.ex, m.nas.clone(), Event::Nas, tx.clone()),
+             forward(self.ex, m.wds.clone(), Event::Wds, tx.clone()),
++            forward(self.ex, m.wds6.clone(), Event::Wds, tx.clone()),
+             forward(self.ex, m.wms.clone(), Event::Wms, tx.clone()),
+             forward(self.ex, m.voice.clone(), Event::Voice, tx.clone()),
+             watch,
+@@ -394,6 +422,7 @@ impl Daemon<'_> {
+             port_ready: false,
+             apn: None,
+             session: None,
++            session6: None,
+             retry: FIRST_RETRY,
+             retry_at: None,
+             refused: false,
+@@ -945,6 +974,8 @@ struct Modem {
+     uim: Rc<Client>,
+     nas: Rc<Client>,
+     wds: Rc<Client>,
++    /// The data session's IPv6 half: QMI runs one IP family per client.
++    wds6: Rc<Client>,
+     wms: Rc<Client>,
+     dpm: Rc<Client>,
+     wda: Rc<Client>,
+@@ -962,15 +993,17 @@ struct Life {
+     /// The data port is open and framed; once per modem life.
+     port_ready: bool,
+     apn: Option<String>,
+-    /// The packet data handle of the running session.
++    /// The packet data handles of the running session, IPv4 and IPv6. Either
++    /// can be missing where the network refuses that family.
+     session: Option<u32>,
++    session6: Option<u32>,
+     retry: Duration,
+     retry_at: Option<Instant>,
+     /// The network refused packet service: no retries until it attaches again.
+     refused: bool,
+     /// The session's DNS servers, and whether resolved sends every lookup to
+     /// them (None until it was told).
+-    dns: Vec<std::net::Ipv4Addr>,
++    dns: Vec<std::net::IpAddr>,
+     dns_default: Option<bool>,
+     /// The modem's calls.
+     calls: Vec<Tracked>,
+@@ -1263,7 +1296,7 @@ impl Life {
+                 if r.domain >= 2 && PS_REFUSED.contains(&r.cause) {
+                     self.refused = true;
+                     self.retry_at = None;
+-                    if d.settings.data_enabled && self.session.is_none() {
++                    if d.settings.data_enabled && !self.connected() {
+                         d.publish_data("failed");
+                     }
+                 }
+@@ -1345,7 +1378,7 @@ impl Life {
+     }
+ 
+     async fn on_wds(&mut self, d: &Daemon<'_>, msg: Message) {
+-        if msg.id != data::WDS_PACKET_SERVICE_STATUS || self.session.is_none() {
++        if msg.id != data::WDS_PACKET_SERVICE_STATUS || !self.connected() {
+             return;
+         }
+         if let Some((data::Status::Disconnected, why)) = data::parse_status(&msg) {
+@@ -1354,9 +1387,10 @@ impl Life {
+             if why.client_end() {
+                 return;
+             }
++            // Either family ending ends the session: the other half is
++            // stopped and both start again together.
+             log(format!("the network ended the data session: {why}"));
+-            self.session = None;
+-            self.drop_link();
++            self.end_session().await;
+             d.update_data(|p| {
+                 p.drops += 1;
+                 p.last_failure = (format!("The network ended it: {why}"), now());
+@@ -1383,7 +1417,7 @@ impl Life {
+             d.publish_data("off");
+             return;
+         }
+-        if self.session.is_some() {
++        if self.connected() {
+             return;
+         }
+         if self.refused {
+@@ -1404,20 +1438,15 @@ impl Life {
+                     p.state = "connected".into();
+                     p.interface = LINK.into();
+                     p.apn = apn;
+-                    p.address = format!("{}/{}", s.address, s.prefix);
+-                    p.dns = s.dns.iter().map(ToString::to_string).collect();
+-                    p.mtu = s.mtu.unwrap_or(0);
++                    p.address = s.address();
++                    p.dns = s.dns().iter().map(ToString::to_string).collect();
++                    p.mtu = s.mtu().unwrap_or(0);
+                     p.since = now();
+                 });
+-                self.dns = s.dns;
++                self.dns = s.dns();
+                 self.dns_default = None;
+                 if let Ok(index) = netlink::index(LINK)
+-                    && let Err(e) = resolved::set_link(
+-                        d.bus.connection(),
+-                        index,
+-                        &self.dns.iter().map(|&a| a.into()).collect::<Vec<_>>(),
+-                    )
+-                    .await
++                    && let Err(e) = resolved::set_link(d.bus.connection(), index, &self.dns).await
+                 {
+                     log(format!("cellular DNS: {e}"));
+                 }
+@@ -1438,7 +1467,7 @@ impl Life {
+ 
+     /// Starts a session; returns the settings the network gave it, with the
+     /// MTU as set on the link.
+-    async fn start_session(&mut self, d: &Daemon<'_>) -> Result<data::Settings, String> {
++    async fn start_session(&mut self, d: &Daemon<'_>) -> Result<data::Session, String> {
+         let cfg = &d.device.data;
+         self.open_port(d).await?;
+         let apn = match &self.apn {
+@@ -1457,37 +1486,71 @@ impl Life {
+             .add_rmnet(&cfg.ipa_netdev, LINK, MUX_ID.into(), netlink::RMNET_FLAGS)
+             .map_err(net)?;
+ 
+-        data::bind_mux(&self.m.wds, self.endpoint, MUX_ID)
+-            .await
+-            .map_err(qmi_error("binding the mux"))?;
+-        data::bind_subscription(&self.m.wds, data::SUBSCRIPTION_PRIMARY)
+-            .await
+-            .map_err(qmi_error("binding the subscription"))?;
+-        data::prefer_ipv4(&self.m.wds)
+-            .await
+-            .map_err(qmi_error("IP family"))?;
+-        let started = data::start(&self.m.wds, &apn)
+-            .await
+-            .map_err(qmi_error("starting"))?;
+-        self.session = Some(match started {
+-            (Ok(handle), _) => handle,
+-            (Err(e), why) => return Err(format!("refused: {e}, {why:?}")),
+-        });
+-        let mut s = data::settings(&self.m.wds)
+-            .await
+-            .map_err(qmi_error("settings"))?;
+-        let mtu = s.mtu.unwrap_or(cfg.mtu_max).min(cfg.mtu_max);
+-        s.mtu = Some(mtu);
++        // The link's IPv6 address is the network's, none of the kernel's.
++        self.netlink.no_ipv6_addresses(LINK).map_err(net)?;
++
++        // IPv4 and IPv6, each on its own client: a session runs when the
++        // network takes either (T-Mobile US takes both on one APN).
++        let v4 = start_family(&self.m.wds, self.endpoint, &apn, data::IPV4).await;
++        let v6 = start_family(&self.m.wds6, self.endpoint, &apn, data::IPV6).await;
++        let mut s = data::Session::default();
++        match v4 {
++            Ok(handle) => {
++                self.session = Some(handle);
++                s.v4 = Some(
++                    data::settings(&self.m.wds)
++                        .await
++                        .map_err(qmi_error("IPv4 settings"))?,
++                );
++            }
++            Err(ref e) => log(format!("data session, IPv4: {e}")),
++        }
++        match v6 {
++            Ok(handle) => {
++                self.session6 = Some(handle);
++                s.v6 = Some(
++                    data::settings6(&self.m.wds6)
++                        .await
++                        .map_err(qmi_error("IPv6 settings"))?,
++                );
++            }
++            Err(ref e) => log(format!("data session, IPv6: {e}")),
++        }
++        if let (Err(e4), Err(e6)) = (&v4, &v6) {
++            return Err(format!("IPv4 {e4}; IPv6 {e6}"));
++        }
++
++        let mtu = s.mtu().unwrap_or(cfg.mtu_max).min(cfg.mtu_max);
+         self.netlink.set_up(LINK, Some(mtu)).map_err(net)?;
+-        self.netlink
+-            .add_address(LINK, s.address, s.prefix)
+-            .map_err(net)?;
+-        self.netlink
+-            .add_default_route(LINK, ROUTE_METRIC)
+-            .map_err(net)?;
+-        let dns: Vec<_> = s.dns.iter().map(ToString::to_string).collect();
++        if let Some(v4) = &mut s.v4 {
++            v4.mtu = Some(mtu);
++            self.netlink
++                .add_address(LINK, v4.address, v4.prefix)
++                .map_err(net)?;
++            self.netlink
++                .add_default_route(LINK, ROUTE_METRIC)
++                .map_err(net)?;
++        }
++        if let Some(v6) = &mut s.v6 {
++            v6.mtu = Some(mtu);
++            self.netlink
++                .add_address6(LINK, v6.address, v6.prefix)
++                .map_err(net)?;
++            self.netlink
++                .add_default_route6(LINK, ROUTE_METRIC)
++                .map_err(net)?;
++        }
++        let dns: Vec<_> = s.dns().iter().map(ToString::to_string).collect();
+         log(format!(
+-            "data session up on {apn:?}, mtu {mtu}, dns {}",
++            "data session up on {apn:?}: {}, mtu {mtu}, dns {}",
++            [
++                s.v4.as_ref().map(|v| v.address.to_string()),
++                s.v6.as_ref().map(|v| v.address.to_string())
++            ]
++            .into_iter()
++            .flatten()
++            .collect::<Vec<_>>()
++            .join(" "),
+             dns.join(" ")
+         ));
+         Ok(s)
+@@ -1522,7 +1585,7 @@ impl Life {
+     /// while the session's default route is the best one, so lookups on
+     /// Wi-Fi never wake the modem.
+     async fn follow_routes(&mut self, d: &Daemon<'_>) {
+-        if self.session.is_none() || self.dns.is_empty() {
++        if !self.connected() || self.dns.is_empty() {
+             return;
+         }
+         let Ok(index) = netlink::index(LINK) else {
+@@ -1589,9 +1652,19 @@ impl Life {
+         {
+             log(format!("stopping the data session: {e}"));
+         }
++        if let Some(handle) = self.session6.take()
++            && let Err(e) = data::stop(&self.m.wds6, handle).await
++        {
++            log(format!("stopping the data session's IPv6: {e}"));
++        }
+         self.drop_link();
+     }
+ 
++    /// A data session runs, in either family or both.
++    fn connected(&self) -> bool {
++        self.session.is_some() || self.session6.is_some()
++    }
++
+     fn drop_link(&self) {
+         if netlink::index(LINK).is_ok()
+             && let Err(e) = self.netlink.delete_link(LINK)
+diff --git a/src/data.rs b/src/data.rs
+index 125e6c8..89e0cf2 100644
+--- a/src/data.rs
++++ b/src/data.rs
+@@ -1,7 +1,7 @@
+ //! Mobile data on the modem side: the data port and its framing (DPM, WDA),
+ //! the session (WDS) and the settings it hands out.
+ 
+-use std::net::Ipv4Addr;
++use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+ use std::time::Duration;
+ 
+ use crate::qmi::{Client, Error, Message};
+@@ -20,7 +20,8 @@ const WDS_BIND_SUBSCRIPTION: u16 = 0xaf;
+ const NO_EFFECT: u16 = 0x1a;
+ const LINK_LAYER_RAW_IP: u32 = 2;
+ const AGGREGATION_QMAP_V5: u32 = 9;
+-const IPV4: u8 = 4;
++pub const IPV4: u8 = 4;
++pub const IPV6: u8 = 6;
+ const TIMEOUT: Duration = Duration::from_secs(10);
+ /// Starting a session waits for the network to accept it.
+ const START_TIMEOUT: Duration = Duration::from_secs(30);
+@@ -87,8 +88,10 @@ pub async fn bind_subscription(wds: &Client, subscription: u32) -> Result<(), Er
+     wds.call(msg, TIMEOUT).await.map(drop)
+ }
+ 
+-pub async fn prefer_ipv4(wds: &Client) -> Result<(), Error> {
+-    let msg = Message::request(WDS_SET_IP_FAMILY).with(0x01, [IPV4]);
++/// The IP family of this WDS client's sessions, `IPV4` or `IPV6`. QMI runs
++/// one family per client: a dual-stack session is two clients on one mux.
++pub async fn set_family(wds: &Client, family: u8) -> Result<(), Error> {
++    let msg = Message::request(WDS_SET_IP_FAMILY).with(0x01, [family]);
+     wds.call(msg, TIMEOUT).await.map(drop)
+ }
+ 
+@@ -184,12 +187,17 @@ pub fn end_reason(msg: &Message) -> EndReason {
+     }
+ }
+ 
+-/// Starts an IPv4 session on `apn`. Returns the outcome, the session handle on
+-/// success, and the network's reasons on failure.
+-pub async fn start(wds: &Client, apn: &str) -> Result<(Result<u32, Error>, EndReason), Error> {
++/// Starts a session of `family` (`IPV4` or `IPV6`) on `apn`. Returns the
++/// outcome, the session handle on success, and the network's reasons on
++/// failure.
++pub async fn start(
++    wds: &Client,
++    apn: &str,
++    family: u8,
++) -> Result<(Result<u32, Error>, EndReason), Error> {
+     let msg = Message::request(WDS_START_NETWORK)
+         .with(0x14, apn.as_bytes())
+-        .with(0x19, [IPV4]);
++        .with(0x19, [family]);
+     let reply = wds.request(msg, START_TIMEOUT).await?;
+     let outcome = reply.result().and_then(|()| match reply.tlv(0x01) {
+         Some(&[a, b, c, d]) => Ok(u32::from_le_bytes([a, b, c, d])),
+@@ -240,8 +248,83 @@ pub fn parse_settings(msg: &Message) -> Result<Settings, Error> {
+ }
+ 
+ pub async fn settings(wds: &Client) -> Result<Settings, Error> {
++    parse_settings(&current_settings(wds).await?)
++}
++
++async fn current_settings(wds: &Client) -> Result<Message, Error> {
+     let msg = Message::request(WDS_GET_CURRENT_SETTINGS).with(0x10, 0xffffu32.to_le_bytes());
+-    parse_settings(&wds.call(msg, TIMEOUT).await?)
++    wds.call(msg, TIMEOUT).await
++}
++
++/// What the network gave an IPv6 session.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Settings6 {
++    pub address: Ipv6Addr,
++    pub prefix: u8,
++    pub gateway: Option<Ipv6Addr>,
++    pub dns: Vec<Ipv6Addr>,
++    pub mtu: Option<u32>,
++}
++
++/// An IPv6 address in network order, 16 bytes, and the prefix length after
++/// it where the TLV has one.
++fn ipv6(msg: &Message, t: u8) -> Option<(Ipv6Addr, Option<u8>)> {
++    let v = msg.tlv(t)?;
++    let octets: [u8; 16] = v.get(..16)?.try_into().ok()?;
++    Some((Ipv6Addr::from(octets), v.get(16).copied()))
++}
++
++pub fn parse_settings6(msg: &Message) -> Result<Settings6, Error> {
++    let (address, prefix) = ipv6(msg, 0x25).ok_or(Error::Malformed("no IPv6 address"))?;
++    Ok(Settings6 {
++        address,
++        prefix: prefix.unwrap_or(64),
++        gateway: ipv6(msg, 0x26).map(|(a, _)| a),
++        dns: [0x27, 0x28]
++            .iter()
++            .filter_map(|&t| ipv6(msg, t).map(|(a, _)| a))
++            .collect(),
++        mtu: match msg.tlv(0x29) {
++            Some(&[a, b, c, d]) => Some(u32::from_le_bytes([a, b, c, d])),
++            _ => None,
++        },
++    })
++}
++
++pub async fn settings6(wds: &Client) -> Result<Settings6, Error> {
++    parse_settings6(&current_settings(wds).await?)
++}
++
++/// A running session: what each family got. At least one is there.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct Session {
++    pub v4: Option<Settings>,
++    pub v6: Option<Settings6>,
++}
++
++impl Session {
++    /// The address Data1 shows: IPv4 where there is one, else IPv6.
++    pub fn address(&self) -> String {
++        match (&self.v4, &self.v6) {
++            (Some(s), _) => format!("{}/{}", s.address, s.prefix),
++            (None, Some(s)) => format!("{}/{}", s.address, s.prefix),
++            (None, None) => String::new(),
++        }
++    }
++
++    /// Both families' DNS servers, IPv4 first.
++    pub fn dns(&self) -> Vec<IpAddr> {
++        let v4 = self.v4.iter().flat_map(|s| s.dns.iter().map(|&a| a.into()));
++        let v6 = self.v6.iter().flat_map(|s| s.dns.iter().map(|&a| a.into()));
++        v4.chain(v6).collect()
++    }
++
++    /// The smaller MTU the network gave, if it gave one.
++    pub fn mtu(&self) -> Option<u32> {
++        let v4 = self.v4.as_ref().and_then(|s| s.mtu);
++        let v6 = self.v6.as_ref().and_then(|s| s.mtu);
++        v4.into_iter().chain(v6).min()
++    }
+ }
+ 
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+@@ -284,6 +367,58 @@ mod tests {
+         assert_eq!((s.gateway, s.mtu), (None, Some(1500)));
+     }
+ 
++    #[test]
++    fn parses_ipv6_settings() {
++        let mut address = vec![
++            0x26, 0x07, 0xfb, 0x91, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x2a,
++        ];
++        address.push(64);
++        let dns = vec![0xfd, 0, 0x97, 0x6a, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x09];
++        let msg = Message::request(WDS_GET_CURRENT_SETTINGS)
++            .with(0x25, address)
++            .with(0x27, dns.clone())
++            .with(0x29, 1500u32.to_le_bytes());
++        let s = parse_settings6(&msg).unwrap();
++        assert_eq!(s.address, "2607:fb91::2a".parse::<Ipv6Addr>().unwrap());
++        assert_eq!(s.prefix, 64);
++        assert_eq!(s.dns, ["fd00:976a::9".parse::<Ipv6Addr>().unwrap()]);
++        assert_eq!((s.gateway, s.mtu), (None, Some(1500)));
++        // No address: no IPv6 session.
++        let msg = Message::request(WDS_GET_CURRENT_SETTINGS).with(0x27, dns);
++        assert!(parse_settings6(&msg).is_err());
++    }
++
++    #[test]
++    fn a_session_shows_ipv4_first() {
++        let v4 = Settings {
++            address: Ipv4Addr::new(192, 0, 0, 2),
++            prefix: 27,
++            gateway: None,
++            dns: vec![Ipv4Addr::new(192, 0, 0, 30)],
++            mtu: Some(1472),
++        };
++        let v6 = Settings6 {
++            address: "2607:fb91::2a".parse().unwrap(),
++            prefix: 64,
++            gateway: None,
++            dns: vec!["fd00:976a::9".parse().unwrap()],
++            mtu: Some(1500),
++        };
++        let both = Session {
++            v4: Some(v4),
++            v6: Some(v6.clone()),
++        };
++        assert_eq!(both.address(), "192.0.0.2/27");
++        assert_eq!(both.dns().len(), 2);
++        assert_eq!(both.mtu(), Some(1472));
++        let only6 = Session {
++            v4: None,
++            v6: Some(v6),
++        };
++        assert_eq!(only6.address(), "2607:fb91::2a/64");
++        assert_eq!(only6.mtu(), Some(1500));
++    }
++
+     #[test]
+     fn parses_a_disconnect() {
+         let msg = Message::request(WDS_PACKET_SERVICE_STATUS)
+-- 
+2.53.0
+

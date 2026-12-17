@@ -1,6 +1,13 @@
-# Mobile data: ModemManager over QRTR/QMI, data through IPA
-# (rmnet_ipa0 -> qmapmux0.0). Calls need Phonewave's dmail and callaudio
-# instead, which conflict with ModemManager; they are not here.
+# The modem: one of two stacks owns it (docs/modem.md).
+#
+# - dmail (default): Phonewave's modem service. Mobile data on rmnet,
+#   SMS, calls, and the modem's GNSS for GeoClue and for Droidloom
+#   (org.dmail.Location1). ./dmail.nix.
+# - modemmanager: ModemManager over QRTR/QMI, data through IPA
+#   (rmnet_ipa0 -> qmapmux0.0), with NetworkManager's modem support. GNSS
+#   comes from the port's nx809j-gnss bridge (./gnss.nix). No calls.
+#
+# The two conflict: both open QMI clients on the same modem.
 #
 # The carrier's settings (APN, 464XLAT for IPv6-only carriers) belong to
 # the user's configuration; docs/modem.md shows an example.
@@ -13,15 +20,31 @@
 let
   cfg = config.hardware.nx809j;
   p = cfg.packages;
+  mm = cfg.enable && cfg.modem.enable && cfg.modem.stack == "modemmanager";
 in
 {
-  options.hardware.nx809j.modem.enable = lib.mkOption {
-    type = lib.types.bool;
-    default = true;
-    description = "Mobile data through ModemManager, with the fixes this modem needs.";
+  options.hardware.nx809j.modem = {
+    enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Run a modem stack: mobile data, and on dmail SMS, calls and GNSS.";
+    };
+    stack = lib.mkOption {
+      type = lib.types.enum [
+        "dmail"
+        "modemmanager"
+      ];
+      default = "dmail";
+      description = ''
+        What owns the modem. `dmail`: Phonewave's modem service, which
+        also serves the modem's GNSS (GeoClue and org.dmail.Location1).
+        `modemmanager`: ModemManager and NetworkManager for mobile data,
+        with the port's nx809j-gnss bridge for GeoClue.
+      '';
+    };
   };
 
-  config = lib.mkIf (cfg.enable && cfg.modem.enable) {
+  config = lib.mkIf mm {
     networking.modemmanager.enable = true;
     networking.modemmanager.package = p.modemmanager;
     # NetworkManager's keep-modems-through-suspend patch: ./network.nix.
@@ -42,6 +65,7 @@ in
 
     # The modem opens no SIM provisioning session by itself (Android's RIL
     # asks for it); ../device/nx809j-sim-provision opens one when none is.
+    # dmail opens it itself.
     systemd.services.nx809j-sim-provision = {
       description = "Open the SIM's provisioning session on the modem";
       after = [

@@ -165,6 +165,7 @@
               steinerd
               hapticd
               braun
+              dmail
               irisVaapi
               fastrpc
               sleepPolicy

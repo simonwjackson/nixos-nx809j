@@ -73,6 +73,7 @@ in
         "rmtfs.service"
         "tqftpserv.service"
         "ModemManager.service"
+        "dmail.service"
         "nx809j-sim-provision.service"
         "nx809j-gnss.service"
         "steinerd.service"
