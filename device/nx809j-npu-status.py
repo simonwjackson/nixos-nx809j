@@ -109,11 +109,15 @@ def check_qnn():
     return True
 
 
-def ping_npud():
+NPUD_ABSTRACT = "\0denial-npud"
+NPUD_PATH = "/run/npud/socket"
+
+
+def ping_npud(address):
     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     s.settimeout(3)
     try:
-        s.connect("\0denial-npud")
+        s.connect(address)
         s.sendall(struct.pack("<4I", 1, 0, 0, 0))
         buf = b""
         while len(buf) < 48:
@@ -135,26 +139,47 @@ def check_npud():
     if state != "active":
         line("fail", "npud", f"npud.service is {state}")
         return
-    try:
-        status, version = ping_npud()
-        line("ok" if status == 0 else "fail", "npud", f"PING answered, protocol v{version}")
-    except OSError as e:
-        line("fail", "npud", f"no PING answer on @denial-npud ({e})")
+    ping_on("npud", NPUD_ABSTRACT, "@denial-npud")
+    path = npud_flag("--socket")
+    if path is None or path == ";":
+        path = NPUD_PATH
+    if path not in ("", "''", '""'):
+        ping_on("npud (sandboxed clients)", path, path)
+    else:
+        line("off", "npud (sandboxed clients)", "no filesystem socket (--socket '')")
     check_fg_weights()
+
+
+def ping_on(what, address, name):
+    """PINGs npud on one socket: the abstract one, or the filesystem one
+    that clients in sandboxes use (mode 0660, group fastrpc)."""
+    try:
+        status, version = ping_npud(address)
+        line("ok" if status == 0 else "fail", what, f"PING answered on {name}, protocol v{version}")
+    except PermissionError as e:
+        hint = "; join group fastrpc" if address != NPUD_ABSTRACT else ""
+        line("fail", what, f"no PING answer on {name} ({e.strerror}{hint})")
+    except OSError as e:
+        line("fail", what, f"no PING answer on {name} ({e})")
 
 
 FG_FILES = ["/var/lib/npud/fg_rife422_qnn.bin", "/usr/share/npud/fg_rife422_qnn.bin"]
 
 
-def fg_weights_flag():
-    """The --fg-weights path in npud.service's command line, or None."""
+def npud_flag(flag):
+    """The value of FLAG in npud.service's command line, or None."""
     r = subprocess.run(["systemctl", "show", "-p", "ExecStart", "--value", "npud.service"],
                        capture_output=True, text=True)
     words = r.stdout.split()
     for i, w in enumerate(words[:-1]):
-        if w == "--fg-weights":
+        if w == flag:
             return words[i + 1]
     return None
+
+
+def fg_weights_flag():
+    """The --fg-weights path in npud.service's command line, or None."""
+    return npud_flag("--fg-weights")
 
 
 def fg_header(path):

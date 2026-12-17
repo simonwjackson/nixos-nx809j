@@ -79,12 +79,31 @@ CPU, and reads QNN's profile to show that the HTP ran it.
 
 Phonewave's npud ([pkgs/phonewave/npud.nix](../pkgs/phonewave/npud.nix),
 [modules/npud.nix](../modules/npud.nix)) serves FSR 4.1.1 INT8 upscaling
-and RIFE v4.22-lite frame generation over the abstract socket
-`@denial-npud`, for denial-gaming's `denial-ffx` layer. The unit is
-upstream's (root, groups `fastrpc` and `video`, `/var/cache/npud`,
-`/var/lib/npud`). `npud-test WEIGHTS.bin - - 960 540 20` pings it, makes
-an FSR 4 session and times runs; FSR 4's 128 KB weights come from a game's
-own DLL, and any 131072-byte file works as a test.
+and RIFE v4.22-lite frame generation, for denial-gaming's `denial-ffx`
+layer and Gamescope. The unit is upstream's (root, groups `fastrpc` and
+`video`, `/var/cache/npud`, `/var/lib/npud`, `/run/npud`).
+`npud-test WEIGHTS.bin - - 960 540 20` pings it, makes an FSR 4 session
+and times runs; FSR 4's 128 KB weights come from a game's own DLL, and any
+131072-byte file works as a test.
+
+npud serves the same protocol on two sockets:
+
+| Socket | Who may connect | For |
+| --- | --- | --- |
+| `@denial-npud` (abstract) | any local user | clients outside a sandbox |
+| `/run/npud/socket`, `0660 root:fastrpc` | root and `npu.users` | clients in a sandbox that blocks abstract sockets |
+
+Korri's nested sandbox scopes abstract sockets with Landlock, so a game
+there gets `EPERM` on `@denial-npud`; Gamescope tries `/run/npud/socket`
+first. A proxy between the sockets does not work: npud passes its
+dma-bufs with `SCM_RIGHTS`. The path socket comes from the integration
+fork [recompithecus/phonewave](https://github.com/recompithecus/phonewave)
+(branch `local/npud-socket-path`, upstream issue
+[denialwm/phonewave#63](https://github.com/denialwm/phonewave/issues/63)).
+npud sets the group and mode after bind; `RuntimeDirectory=npud` makes
+`/run/npud` (`0755`; the socket's mode decides who connects). If the bind
+fails, npud logs it and serves `@denial-npud` only.
+`NPUD_SOCKET=/run/npud/socket npud-test ...` tests the path.
 
 ### Frame generation
 
@@ -152,7 +171,9 @@ Without the option, a file made by the tool at
 
 `nx809j-npu-status`, as any user, checks the CDSP, the nodes and whether
 this user can open them, cdsprpcd, the QNN runtime and
-`ADSP_LIBRARY_PATH`, `/usr/lib/qnn`, and pings npud. For frame
+`ADSP_LIBRARY_PATH`, `/usr/lib/qnn`, and pings npud on `@denial-npud`
+and on `/run/npud/socket` (a user outside group `fastrpc` fails the
+second with `Permission denied`). For frame
 generation it finds the weights npud would load (`--fg-weights`, then
 `/var/lib/npud`, then `/usr/share/npud`) and checks their header. It
 exits 1 when a check fails.

@@ -1,6 +1,10 @@
 # Phonewave's npud (MIT): the NPU inference daemon for games. It serves FSR
 # 4.1.1 INT8 upscaling and RIFE v4.22-lite frame generation on the HTP over
-# the abstract socket @denial-npud, to denial-gaming's denial-ffx layer.
+# the abstract socket @denial-npud and the filesystem socket /run/npud/socket
+# (for sandboxed clients), to denial-gaming's denial-ffx layer and Gamescope.
+#
+# The source is the integration fork recompithecus/phonewave (../../flake.nix):
+# upstream with local/npud-socket-path. `make check` runs its socket tests.
 #
 # Built against the QNN headers (../qnn/headers.nix); at run time it opens
 # libQnnHtp from --qnn DIR (../../modules/npud.nix gives the QNN runtime)
@@ -15,7 +19,7 @@
 }:
 stdenv.mkDerivation {
   pname = "npud";
-  version = "0-unstable-2026-12-16";
+  version = "0-unstable-2026-12-17";
   src = "${src}/services/dsp/npud";
 
   # QAIRT 2.51's QnnHtpPerfInfrastructure.h uses static_assert without
@@ -27,6 +31,9 @@ stdenv.mkDerivation {
     "CROSS_CC=${stdenv.cc.targetPrefix}cc"
     "QAIRT_ROOT=${qnnHeaders}"
   ];
+
+  # tests/test_listen.c: the listening sockets, no NPU needed.
+  doCheck = true;
 
   installPhase = ''
     runHook preInstall

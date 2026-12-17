@@ -1,11 +1,18 @@
 # Phonewave's npud (../pkgs/phonewave/npud.nix), the NPU daemon for games:
-# FSR 4.1.1 INT8 upscaling and RIFE v4.22-lite frame generation over the
-# abstract socket @denial-npud, for denial-gaming's denial-ffx layer
-# (docs/npu.md). Any local user may connect, as upstream.
+# FSR 4.1.1 INT8 upscaling and RIFE v4.22-lite frame generation, for
+# denial-gaming's denial-ffx layer and Gamescope (docs/npu.md). npud serves
+# the same protocol on two sockets:
+#   - @denial-npud, the abstract socket: any local user may connect, as
+#     upstream.
+#   - /run/npud/socket, mode 0660, group fastrpc (`npu.users`): for clients
+#     in sandboxes that block abstract sockets (Korri's nested sandbox
+#     scopes them with Landlock, EPERM). npud sets the group and mode after
+#     bind; RuntimeDirectory makes /run/npud (0755: the socket's own mode
+#     decides who connects).
 #
 # The unit is upstream's services/dsp/npud/npud.service: root, the fastrpc
-# and video groups, CacheDirectory and StateDirectory npud, restart on
-# failure. Differences: the QNN runtime by store path (--qnn, upstream
+# and video groups, CacheDirectory, StateDirectory and RuntimeDirectory
+# npud, restart on failure. Differences: the QNN runtime by store path (--qnn, upstream
 # LD_LIBRARY_PATH=/usr/lib/qnn) and NixOS's DSP search path; it starts
 # with the CDSP's FastRPC node, as cdsprpcd does (./npu.nix).
 #
@@ -28,6 +35,8 @@ let
   args = [
     "--cache /var/cache/npud"
     "--qnn ${qnn.tree}/lib/qnn"
+    "--socket /run/npud/socket"
+    "--socket-group fastrpc"
   ]
   ++ lib.optional fg.enable "--fg-weights ${fg.package}/share/npud/fg_rife422_qnn.bin";
 in
@@ -92,6 +101,8 @@ in
             ];
             CacheDirectory = "npud";
             StateDirectory = "npud";
+            RuntimeDirectory = "npud";
+            RuntimeDirectoryMode = "0755";
             ExecStart = "${qnn.npud}/bin/npud ${lib.concatStringsSep " " args}";
             Restart = "on-failure";
             RestartSec = 2;

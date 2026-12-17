@@ -208,17 +208,17 @@
     "nx809j-phonewave-npud": {
       "flake": false,
       "locked": {
-        "lastModified": 1797440742,
-        "narHash": "sha256-QMLMAj/54Ex8Nqr9QySd5qkU789tfQcu+CMpLhblTgg=",
-        "owner": "denialwm",
+        "lastModified": 1797485725,
+        "narHash": "sha256-7m2oyAYifaxxuVQr4b12z1uQd96nl8+2L3j6re2ytAM=",
+        "owner": "recompithecus",
         "repo": "phonewave",
-        "rev": "b24b025fe929eaddbe7804666b8ef3cd4721c905",
+        "rev": "d8a8773f2a2c611c38f05ed30f992f919f6b458c",
         "type": "github"
       },
       "original": {
-        "owner": "denialwm",
+        "owner": "recompithecus",
         "repo": "phonewave",
-        "rev": "b24b025fe929eaddbe7804666b8ef3cd4721c905",
+        "rev": "d8a8773f2a2c611c38f05ed30f992f919f6b458c",
         "type": "github"
       }
     },

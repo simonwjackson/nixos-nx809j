@@ -37,10 +37,13 @@
       url = "github:Reixo0/phonewave/2d774032405b97f9294e21b15882702bd32362cc";
       flake = false;
     };
-    # npud (the NPU daemon), from Phonewave upstream: the pin above is the
-    # Reixo0 fork, which has no npud.
+    # npud (the NPU daemon), from Phonewave: the pin above is the Reixo0
+    # fork, which has no npud. This is the integration fork
+    # recompithecus/phonewave, tag integration/2026-12-17-d8a8773f2a2c:
+    # upstream b24b025 and local/npud-socket-path (npud also listens on
+    # /run/npud/socket; denialwm/phonewave#63).
     nx809j-phonewave-npud = {
-      url = "github:denialwm/phonewave/b24b025fe929eaddbe7804666b8ef3cd4721c905";
+      url = "github:recompithecus/phonewave/d8a8773f2a2c611c38f05ed30f992f919f6b458c";
       flake = false;
     };
     # npud's frame-generation weights (pkgs/npud-fg-weights): denial-gaming's
