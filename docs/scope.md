@@ -30,6 +30,8 @@ working. It does not choose a desktop, users, a network or a carrier.
 
 - A desktop or phone shell (the port uses Larks).
 - Users, SSH keys, Tailscale and the like.
+- Android apps: Droidloom. The module's sleep policy and dmail already
+  work with it ([modem.md](modem.md)); the container itself is yours to add.
 - Your carrier: APN profile, 464XLAT for IPv6-only carriers
   ([modem.md](modem.md)).
 - `nix.settings.max-jobs = 0` and remote builders, so the phone does not
@@ -43,5 +45,4 @@ working. It does not choose a desktop, users, a network or a carrier.
 | Fingerprint with `bootChain.via = "mu"` | KeyMint is set up only by ABL: use `via = "abl"` ([fingerprint.md](fingerprint.md)) |
 | The port's "Linux only" install | this flake installs next to Android only |
 | One-shot reboot with `via = "mu"` | it writes Canoe's record into `misc`; only the ABL boot does ([boot-chain.md](boot-chain.md#the-abl-boot)) |
-| Android apps | the port's LarksDroid and other containers are outside this module |
 | A binary cache | the kernel builds from source, and closures hold the phone's firmware |

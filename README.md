@@ -45,8 +45,9 @@ Start from [examples/configuration.nix](examples/configuration.nix).
 | ✅ | Audio, cameras, sensors, vibration |
 | ✅ | GPU, VA-API video, NPU |
 | ✅ | Sleep, game slider, shoulder triggers, RGB |
+| ✅ | Android apps, through Droidloom (add it in your config) |
 | 🧪 | Fingerprint: resets in s2idle |
-| ❌ | Calls, Android apps |
+| ❌ | Calls |
 
 ## Docs
 
