@@ -107,7 +107,7 @@ differs:
 | --- | --- |
 | `recovery_a` (100 MiB) | Mu-Silicium without TzDxe (`system.build.nx809j.muRecovery`). Android's stock recovery on slot a is gone; Android still boots from `boot_a`, and `recovery_b` is untouched. The first write keeps the old contents in `/var/lib/nx809j-abl/recovery_a.before.img`. Every write is read back and compared. |
 | ESP `boot.efi{,.gm2p,.tzmap}` | the ABL copy and `boot_a.efi`'s sidecars |
-| ESP `canoe.cfg` | the entries `linux-abl`, `linux` (Mu, the fallback) and `android-a`; the ESP's `default` line stays (`nx809j-boot-default`), the old file becomes `canoe.cfg.prev` |
+| ESP `canoe.cfg` | the entries `linux-abl` (Canoe mode `bootChain.ablMode`, 2 by default, as the port's), `linux` (Mu, the fallback) and `android-a` (mode 0); the ESP's `default` line stays (`nx809j-boot-default`), the old file becomes `canoe.cfg.prev` |
 | `misc`, first 32 bytes | on each reboot, Canoe's boot-once record `canoe-once:linux-abl` (`nx809j-canoe-once.service`, the port's) |
 
 Never `boot_a`, `boot_a.efi`, `efisp`, `abl`, `keymaster`, `devinfo`,

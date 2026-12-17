@@ -27,6 +27,24 @@ also registers the TrustZone listeners that Linux's secure storage needs.
 ([boot-chain.md](boot-chain.md#the-abl-boot)). The module refuses
 `fingerprint.enable` without it.
 
+The `linux-abl` entry must run in Canoe mode 2 (`bootChain.ablMode`, the
+default), as the port runs it: ABL's KeyMint then sees the locked identity
+of `boot.efi.gm2p`. Measured on 2026-12-17: in mode 0 the trusted app
+loads and KeyMint answers, but its init reports `calibration=0` (status
+-61) and no enrolment can start; in mode 2 it reports `calibration=1`.
+With `devinfo-repair never` Canoe does not write DeviceInfo for it.
+
+Check from a root shell (no finger needed; it powers the sensor briefly):
+
+```sh
+/run/phonewave-fingerprint/programs/goodix-worker --project=NX809J list \
+  /run/phonewave-fingerprint/tail/firmware/goodix/goodixfp64.elf </dev/null 2>&1 | grep 'init status'
+# Goodix init status=0 calibration=1 ...
+```
+
+On the Mu fallback, secure storage fails (`listener=0x2000 ...
+errno=17`: Mu's TzDxe holds that listener), and fprintd with it.
+
 ## The parts
 
 | Part | Where | What |
