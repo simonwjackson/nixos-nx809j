@@ -9,6 +9,8 @@ the port (Reixo0/nx809j-mainline) and of the kernel:
 | `pkgs/kernel/patches/*.patch` | patches to Linux |
 | `pkgs/patches/nx809j-sleep-nixos.patch` | a change to the port's `nx809j-sleep` |
 | `pkgs/firmware/squash.py` | `squash()` is the port's `scripts/pack-firmware.py` |
+| `bootchain/canoe/abl-boot-from-recovery.py` | the port's `uefi/canoe/abl-boot-from-recovery.py`, unchanged |
+| `device/nx809j-canoe-once.sh`, `device/nx809j-reboot-android.sh` | changes to the port's `nx809j-canoe-once` and `nx809j-reboot-android` |
 | `pkgs/patches/session-log.patch` | a change to the port's `nx809j-gnss` |
 | `bootchain/canoe/canoe-esp-boot-root.patch` | a change to Canoe: GPL-3.0, the licence of its tree (`GPL-3.0.txt`) |
 | `pkgs/patches/base-manager-fix-cleanup-of-multiplexed-bearers.patch` | ModemManager's upstream fix (GPL-2.0-or-later) |

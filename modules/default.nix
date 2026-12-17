@@ -21,6 +21,7 @@ let
   phoneFileNames = [
     "nx809j-firmware.tar.gz"
     "nx809j-device-firmware"
+    "nx809j-goodixfp64.tar.gz"
   ]
   ++ map (s: s.name) (lib.filter (s: s != null) (lib.attrValues cfg.bootChain.phoneFiles));
 
@@ -88,6 +89,8 @@ in
     ./npu.nix
     ./qnn.nix
     ./npud.nix
+    ./abl-boot.nix
+    ./fingerprint.nix
   ];
 
   options.hardware.nx809j = {
@@ -145,13 +148,35 @@ in
     };
 
     bootChain = {
+      via = mkOption {
+        type = types.enum [
+          "mu"
+          "abl"
+        ];
+        default = "mu";
+        description = ''
+          How Canoe starts Linux (docs/boot-chain.md). "mu": the ESP
+          dispatcher starts Mu-Silicium. "abl": a copy of the phone's ABL
+          starts Mu-Silicium without TzDxe from recovery_a (Canoe entry
+          `linux-abl`), so ABL sets KeyMint up and Linux owns the TrustZone
+          listeners, which the fingerprint needs. "abl" writes recovery_a
+          on each switch where it differs, and arms `linux-abl` in misc for
+          each reboot (nx809j-canoe-once); the `linux` (Mu) entry stays in
+          Canoe's menu as the fallback.
+        '';
+      };
       defaultEntry = mkOption {
         type = types.enum [
           "linux"
+          "linux-abl"
           "android-a"
         ];
         default = "linux";
-        description = "What Canoe starts at power-on in the ESP image (Volume Up opens its menu). nx809j-boot-default changes it later.";
+        description = ''
+          What Canoe starts at power-on in the ESP image (Volume Up opens its
+          menu). "linux-abl" needs `via = "abl"`. On an installed phone
+          nx809j-boot-default changes it; a switch keeps the ESP's choice.
+        '';
       };
       phoneFiles = {
         uefi_a = phoneFile "The phone's uefi_a partition (Mu-Silicium takes its drivers)";
@@ -222,7 +247,7 @@ in
       system = {
         inherit config;
       };
-      inherit (cfg.bootChain) defaultEntry;
+      inherit (cfg.bootChain) via defaultEntry;
     };
   };
 }

@@ -183,6 +183,9 @@ rec {
   });
 
   # Switch Canoe's default entry between Linux and Android from Linux.
+  # Phonewave's fingerprint stack (MIT) for the Goodix sensor (./fingerprint).
+  fingerprint = pkgs.callPackage ./fingerprint { inherit sources; };
+
   bootDefault = pkgs.writeShellApplication {
     name = "nx809j-boot-default";
     runtimeInputs = [

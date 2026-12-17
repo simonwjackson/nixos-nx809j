@@ -7,4 +7,12 @@
   npudFgWeights = pkgs.callPackage ./npud-fg-weights {
     inherit (sources) denialGaming practicalRife;
   };
+
+  # The Goodix fingerprint trusted app, from the phone's own files by hash.
+  goodixFirmware =
+    hash:
+    pkgs.callPackage ./fingerprint/firmware.nix {
+      inherit hash;
+      inherit (sources) phonewave;
+    };
 }
