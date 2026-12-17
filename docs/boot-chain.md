@@ -77,5 +77,62 @@ the `_a` entries. It is the only GPT attribute write Linux does.
   mounted ESP and keeps `canoe.cfg.prev`, Canoe's fallback copy.
 
 Not supported: the port's "Linux only" install (Mu-Silicium in `boot_a`,
-Linux on `userdata`) and its one-shot "reboot to Linux/Android", which
-writes the raw `misc` partition.
+Linux on `userdata`). The one-shot reboot to Linux or Android exists only
+with the ABL boot (below).
+
+## The ABL boot
+
+`hardware.nx809j.bootChain.via = "abl"` starts Linux the way the port's
+Canoe entry `linux-abl` does (Reixo0/nx809j-mainline `uefi/README.md`):
+
+```
+ABL -> efisp: Canoe BDS-esp.efi -> canoe.cfg entry linux-abl
+  -> boot.efi = boot_a.efi patched to load recovery_a as its boot image
+     (bootchain/canoe/abl-boot-from-recovery.py, the port's script)
+     ABL sets KeyMint up, as for Android
+  -> recovery_a: Mu-Silicium without TzDxe (SKIP_DXE=TzDxe), AVB footer
+     for recovery
+  -> EFI/BOOT/BOOTAA64.EFI on the ESP (the dispatcher, now under Mu)
+  -> systemd-boot -> NixOS
+```
+
+The fingerprint needs it ([fingerprint.md](fingerprint.md)): only ABL sets
+KeyMint up, and without TzDxe Linux owns the TrustZone listeners.
+
+What it writes, from `switch-to-configuration boot|switch`
+(`nx809j-abl-install`, after `nx809j-esp-install`), each only when it
+differs:
+
+| Where | What |
+| --- | --- |
+| `recovery_a` (100 MiB) | Mu-Silicium without TzDxe (`system.build.nx809j.muRecovery`). Android's stock recovery on slot a is gone; Android still boots from `boot_a`, and `recovery_b` is untouched. The first write keeps the old contents in `/var/lib/nx809j-abl/recovery_a.before.img`. Every write is read back and compared. |
+| ESP `boot.efi{,.gm2p,.tzmap}` | the ABL copy and `boot_a.efi`'s sidecars |
+| ESP `canoe.cfg` | the entries `linux-abl`, `linux` (Mu, the fallback) and `android-a`; the ESP's `default` line stays (`nx809j-boot-default`), the old file becomes `canoe.cfg.prev` |
+| `misc`, first 32 bytes | on each reboot, Canoe's boot-once record `canoe-once:linux-abl` (`nx809j-canoe-once.service`, the port's) |
+
+Never `boot_a`, `boot_a.efi`, `efisp`, `abl`, `keymaster`, `devinfo`,
+`persist` (apart from the fingerprint's secure storage) or RPMB.
+
+Every reboot takes `linux-abl` once, whatever the default is; Canoe clears
+the record before it starts the entry. A power on takes `canoe.cfg`'s
+`default`. So try it with the default on `linux` (Mu): if the ABL boot
+fails, the next power on (hold power to restart) starts Mu. Once it works,
+`nx809j-boot-default linux-abl` makes it the default too.
+
+- Android once: `nx809j-reboot-android` (arms `canoe-once:android-a`).
+- Mu by hand: Volume Up at power-on, then **Linux (Mu)**.
+
+How to tell which way Linux started: the ABL boot has no TzDxe, so the
+kernel's `qcomtee` loads trusted apps and secure storage registers its
+listener (`journalctl -u goodix-secure-storage`); Canoe's menu names the
+entry it ran.
+
+### Undo
+
+1. `nx809j-boot-default linux`, and `bootChain.via = "mu"` (no more
+   `canoe-once` arming; the `linux-abl` entry may stay in `canoe.cfg`).
+2. recovery_a back to stock, from Linux:
+   `dd if=/var/lib/nx809j-abl/recovery_a.before.img of=/dev/disk/by-partlabel/recovery_a bs=4M conv=fsync`
+   and compare `sha256sum` with `recovery_a.before.sha256`; or from an EDL
+   backup of `recovery_a`, over EDL.
+3. Remove `boot.efi*` from the ESP (optional).

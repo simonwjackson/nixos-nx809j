@@ -30,12 +30,26 @@ let
       ${builtins.readFile ../device/esp-install.sh}
     '';
   };
+
+  # The hook NixOS runs: the ESP install, then what other parts add (the
+  # ABL boot, ./abl-boot.nix), each with the toplevel as $1.
+  installHook = pkgs.writeShellScript "nx809j-install-hook" ''
+    set -euo pipefail
+    ${lib.getExe espInstall} "$1"
+    ${cfg.boot.extraInstallCommands}
+  '';
 in
 {
   options.hardware.nx809j.boot.fileSystems = lib.mkOption {
     type = lib.types.bool;
     default = true;
     description = "Mount `/` from the partition labelled `linux` and `/boot` from `esp`, as the install makes them.";
+  };
+  options.hardware.nx809j.boot.extraInstallCommands = lib.mkOption {
+    type = lib.types.lines;
+    default = "";
+    internal = true;
+    description = "Shell lines run after nx809j-esp-install in the boot loader's install hook; $1 is the toplevel.";
   };
 
   config = lib.mkIf cfg.enable (
@@ -76,7 +90,7 @@ in
         boot.loader.systemd-boot.enable = false;
         boot.loader.external = {
           enable = true;
-          installHook = lib.getExe espInstall;
+          inherit installHook;
         };
         # bootctl cannot manage this ESP (the dispatcher starts
         # systemd-boot, NixOS does not install it): no random seed.

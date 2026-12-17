@@ -8,6 +8,7 @@
 #
 # Layout (docs/boot-chain.md):
 #   /canoe.cfg, /boot_a.efi{,.gm2p,.tzmap}  Canoe's boot root (BDS-esp)
+#   /boot.efi{,.gm2p,.tzmap}               the ABL boot's loader (via = "abl")
 #   /EFI/BOOT/BOOTAA64.EFI                 the dispatcher: Canoe's "Linux"
 #                                          entry and Mu-Silicium's boot option
 #   /nx809j/mu/MU.fd                       Mu-Silicium, loaded by the dispatcher
@@ -29,8 +30,8 @@ dtb=$top/dtbs/$NX809J_DTB
 [ -e "$dtb" ] || die "no $NX809J_DTB for $top"
 
 mkdir -p "$root/EFI/BOOT" "$root/EFI/systemd" "$root/nx809j/mu" "$root/loader/entries" "$root/$NX809J_HOST"
-cp "$NX809J_CANOE_ROOT"/canoe.cfg "$NX809J_CANOE_ROOT"/boot_a.efi \
-	"$NX809J_CANOE_ROOT"/boot_a.efi.gm2p "$NX809J_CANOE_ROOT"/boot_a.efi.tzmap "$root/"
+# canoe.cfg, boot_a.efi and sidecars; boot.efi and sidecars for the ABL boot.
+cp -r "$NX809J_CANOE_ROOT"/. "$root/"
 cp "$NX809J_DISPATCH" "$root/EFI/BOOT/BOOTAA64.EFI"
 cp "$NX809J_MU_FD" "$root/nx809j/mu/MU.fd"
 cp "$NX809J_SYSTEMD_BOOT" "$root/EFI/systemd/systemd-bootaa64.efi"

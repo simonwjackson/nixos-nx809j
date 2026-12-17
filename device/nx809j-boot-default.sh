@@ -2,7 +2,8 @@
 # `default` line of Canoe's canoe.cfg on the ESP and nothing else; the ESP
 # is the only place it writes (never misc, persist or efisp).
 #
-# Usage: nx809j-boot-default [linux|android-a] [ESP mount, default /boot]
+# Usage: nx809j-boot-default [linux|linux-abl|android-a] [ESP mount, default /boot]
+#   linux-abl: the ABL boot (docs/boot-chain.md), when canoe.cfg has it
 #   without an entry: print the current default
 #
 # Canoe keeps canoe.cfg.prev as its fallback copy (wiki/docs/canoe-cfg.md,
@@ -21,8 +22,8 @@ if [ $# = 0 ]; then
 fi
 
 case $1 in
-linux | android-a) ;;
-*) echo "usage: nx809j-boot-default [linux|android-a] [ESP mount]" >&2; exit 2 ;;
+linux | linux-abl | android-a) ;;
+*) echo "usage: nx809j-boot-default [linux|linux-abl|android-a] [ESP mount]" >&2; exit 2 ;;
 esac
 grep -q "^entry $1\$" "$cfg" || { echo "$cfg has no entry $1" >&2; exit 1; }
 

@@ -20,11 +20,18 @@
   dtbName,
   phoneFiles,
   system ? null,
+  via ? "mu",
   defaultEntry ? "linux",
 }:
 let
   canoe = import ./canoe {
-    inherit pkgs sources defaultEntry;
+    inherit
+      pkgs
+      sources
+      via
+      defaultEntry
+      ;
+    inherit (pkgs) lib;
     inputs = phoneFiles;
   };
 
@@ -63,6 +70,8 @@ in
   canoeBds = canoe.bds;
   canoeAbl = canoe.abl;
   muSilicium = esp.mu;
+  muRecovery = esp.muRecovery;
+  ablRecovery = canoe.ablRecovery;
   espDispatch = esp.dispatch;
   espImage = images.esp;
   rootfsImage = images.rootfs;

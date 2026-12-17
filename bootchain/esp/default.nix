@@ -2,6 +2,7 @@
 #
 #   mu          Mu-Silicium for the NX809J: Mu-nx809j.img and MU.fd
 #               (./mu-silicium.nix, with the phone's uefi_a and our DTB)
+#   muRecovery  the same without TzDxe, for recovery_a (the ABL boot)
 #   dispatch    BOOTAA64.EFI, the ESP dispatcher (./dispatch.nix)
 #   stage       nx809j-esp-stage: writes the ESP tree for a NixOS system
 {
@@ -16,6 +17,14 @@ let
   mu = pkgs.callPackage ./mu-silicium.nix {
     inherit sources muSource dtb;
     uefiImg = inputs.uefi_a;
+  };
+  # The ABL boot (via = "abl"): Mu-Silicium without TzDxe, footed for
+  # recovery_a, where the ABL copy boot.efi loads it (docs/boot-chain.md).
+  muRecovery = pkgs.callPackage ./mu-silicium.nix {
+    inherit sources muSource dtb;
+    uefiImg = inputs.uefi_a;
+    skipDxe = [ "TzDxe" ];
+    partition = "recovery";
   };
   dispatch = pkgs.callPackage ./dispatch.nix { inherit sources; };
 
@@ -43,6 +52,7 @@ in
   inherit
     muSource
     mu
+    muRecovery
     dispatch
     stage
     ;

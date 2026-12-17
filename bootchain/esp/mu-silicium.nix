@@ -19,8 +19,14 @@
 #   mu_nasm       (nasm_ext_dep.yaml)          nixpkgs' nasm
 #   onecrypto-bin (OneCrypto_ext_dep.json)     the same zip, by its sha256
 #
-# Outputs: Mu-nx809j.img (boot image with the AVB hash footer, for boot_a),
-# MU.fd (the 3 MiB FD for the ESP dispatcher, extract-mu-fd.py), SHA256SUMS.
+# Outputs: Mu-nx809j.img (boot image with the AVB hash footer, for boot_a,
+# or for recovery_a with `partition = "recovery"`), MU.fd (the 3 MiB FD for
+# the ESP dispatcher, extract-mu-fd.py), SHA256SUMS.
+#
+# `skipDxe` leaves Qualcomm drivers out, as build.sh SKIP_DXE does, and
+# `partition` names the partition the AVB footer is for, as build.sh
+# RECOVERY=1 does. The ABL boot (docs/boot-chain.md) uses both: Mu without
+# TzDxe in recovery_a, so Linux owns the TrustZone listeners.
 {
   lib,
   stdenv,
@@ -37,7 +43,13 @@
   muSource,
   uefiImg,
   dtb,
+  skipDxe ? [ ],
+  partition ? "boot",
 }:
+assert builtins.elem partition [
+  "boot"
+  "recovery"
+];
 let
   py = python3.pkgs;
   edk2-pytool-library = py.buildPythonPackage rec {
@@ -99,8 +111,8 @@ let
   inherit (sources) oneCrypto;
 in
 stdenv.mkDerivation {
-  pname = "mu-silicium-nx809j";
-  version = "0-unstable-2026-10-27";
+  pname = "mu-silicium-nx809j" + lib.optionalString (partition != "boot") "-${partition}";
+  version = "0-unstable-2026-12-15";
   dontUnpack = true;
 
   nativeBuildInputs = [
@@ -142,6 +154,14 @@ stdenv.mkDerivation {
     # make-binaries.sh: the phone's drivers next to their .inf files
     sh port/make-binaries.sh ${uefiImg} $PWD/mu
 
+    # build.sh SKIP_DXE: comment the drivers out of the FD.
+    inc=mu/Platforms/ZTE/nx809jPkg/Include
+    for d in ${lib.escapeShellArgs skipDxe}; do
+      sed -i "s|^\(  INF .*/Drivers/$d/\)|#\1|" $inc/DXE.inc $inc/APRIORI.inc
+      ! grep -q "^  INF .*/Drivers/$d/" $inc/DXE.inc $inc/APRIORI.inc
+      grep -q "^#  INF .*/Drivers/$d/" $inc/DXE.inc
+    done
+
     # External dependencies (see the header).
     bt=mu/Mu_Basecore/BaseTools
     make -C $bt/Source/C -j$NIX_BUILD_CORES
@@ -165,12 +185,13 @@ stdenv.mkDerivation {
     mkdir -p mu/Build
     (cd mu && python3 build_uefi.py -d nx809j -r RELEASE)
 
-    # build.sh: the unsigned AVB hash footer that ABL wants on boot_a.
+    # build.sh: the unsigned AVB hash footer that ABL wants on boot_a (or
+    # on the 100 MiB recovery_a, RECOVERY=1).
     cp mu/Mu-nx809j.img Mu-nx809j.img
     chmod u+w Mu-nx809j.img
     avbtool add_hash_footer \
-      --image Mu-nx809j.img --partition_name boot \
-      --partition_size 100663296 --algorithm NONE \
+      --image Mu-nx809j.img --partition_name ${partition} \
+      --partition_size ${if partition == "boot" then "100663296" else "104857600"} --algorithm NONE \
       --prop com.android.build.boot.os_version:16 \
       --prop com.android.build.boot.security_patch:2026-08-01
     python3 port/esp-dispatch/extract-mu-fd.py Mu-nx809j.img MU.fd

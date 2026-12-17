@@ -9,20 +9,34 @@
 #   abl          boot_a.efi (+ .gm2p, .tzmap): the phone's own official
 #                11.0.18MR1_GB ABL, prepared by Canoe's patcher, with the
 #                port's orange-screen skip
+#   ablRecovery  boot.efi (+ the same sidecars): a copy of boot_a.efi that
+#                loads recovery_a as its boot image (./abl-boot-from-recovery.py),
+#                for the ABL boot (via = "abl", docs/boot-chain.md)
 #   bootRoot     the Canoe files for the root of esp: canoe.cfg, boot_a.efi
-#                and sidecars. The dispatcher (EFI/BOOT/BOOTAA64.EFI) and
-#                nx809j/mu/MU.fd come from ../esp.
+#                and sidecars, and boot.efi with its sidecars for via = "abl".
+#                The dispatcher (EFI/BOOT/BOOTAA64.EFI) and nx809j/mu/MU.fd
+#                come from ../esp.
 {
+  lib,
   pkgs,
   sources,
   inputs,
-  # canoe.cfg `default`: "linux" or "android-a".
+  # How Linux starts: "mu" (Canoe -> dispatcher -> Mu-Silicium) or "abl"
+  # (Canoe -> ABL copy -> recovery_a Mu-Silicium), docs/boot-chain.md.
+  via ? "mu",
+  # canoe.cfg `default`: "linux", "linux-abl" (via = "abl") or "android-a".
   defaultEntry ? "linux",
 }:
+assert builtins.elem via [
+  "mu"
+  "abl"
+];
 assert builtins.elem defaultEntry [
   "linux"
+  "linux-abl"
   "android-a"
 ];
+assert defaultEntry == "linux-abl" -> via == "abl";
 let
   bds = pkgs.callPackage ./bds.nix { inherit sources; };
 
@@ -88,37 +102,68 @@ let
         (cd $out && sha256sum boot_a.efi boot_a.efi.gm2p boot_a.efi.tzmap > SHA256SUMS)
       '';
 
+  # The ABL boot's loader: the same prepared ABL, loading recovery_a (Mu
+  # without TzDxe) where Android's boot_a would be. The port's script checks
+  # every reference it repoints and refuses an ABL it does not know.
+  ablRecovery =
+    pkgs.runCommand "nx809j-canoe-abl-recovery"
+      {
+        nativeBuildInputs = [ pkgs.python3 ];
+        preferLocalBuild = true;
+        allowSubstitutes = false;
+      }
+      ''
+        mkdir -p $out
+        python3 ${./abl-boot-from-recovery.py} ${abl}/boot_a.efi $out/boot.efi | tee $out/patch.txt
+        cp ${abl}/boot_a.efi.gm2p $out/boot.efi.gm2p
+        cp ${abl}/boot_a.efi.tzmap $out/boot.efi.tzmap
+        (cd $out && sha256sum boot.efi boot.efi.gm2p boot.efi.tzmap > SHA256SUMS)
+      '';
+
   # canoe.cfg, format of Canoe 7.0.11 (wiki/docs/canoe-cfg.md). The default is
   # `defaultEntry`; Android (the managed ABL on boot_a) is an entry, plain
   # Mode 0: honest unlocked, no DeviceInfo or KeyMint projection.
   # Silent start: Volume Up within 1.2 s opens the menu (the port's policy,
   # uefi/canoe/install-boot-root.sh `--menu-mode silent --key-window-ms 1200`).
+  # With via = "abl", "linux-abl" comes first and "linux" (Mu from the ESP)
+  # stays as the fallback; nx809j-canoe-once arms "linux-abl" for each reboot.
   canoeCfg = pkgs.writeText "canoe.cfg" ''
-    version 1
-    generation 1
-    menu-mode silent
-    key-window 1200
-    menu-timeout 3
-    show-booting yes
-    fastbootd-mode2 no
-    default ${defaultEntry}
-    mode 0
-    devinfo-repair never
-
-    entry linux
-      title Linux
-      image EFI/BOOT/BOOTAA64.EFI
-
-    entry android-a
-      title Android
-      image boot_a.efi
+      version 1
+      generation 1
+      menu-mode silent
+      key-window 1200
+      menu-timeout 3
+      show-booting yes
+      fastbootd-mode2 no
+      default ${defaultEntry}
       mode 0
+      devinfo-repair never
+
+    ${
+      lib.optionalString (via == "abl") ''
+        entry linux-abl
+          title Linux (ABL, fingerprint)
+          image boot.efi
+          mode 0
+
+      ''
+    }  entry linux
+        title Linux${lib.optionalString (via == "abl") " (Mu)"}
+        image EFI/BOOT/BOOTAA64.EFI
+
+      entry android-a
+        title Android
+        image boot_a.efi
+        mode 0
   '';
 
   bootRoot = pkgs.runCommand "nx809j-canoe-boot-root" { } ''
     mkdir -p $out
     cp ${canoeCfg} $out/canoe.cfg
     cp ${abl}/boot_a.efi ${abl}/boot_a.efi.gm2p ${abl}/boot_a.efi.tzmap $out/
+    ${lib.optionalString (
+      via == "abl"
+    ) "cp ${ablRecovery}/boot.efi ${ablRecovery}/boot.efi.gm2p ${ablRecovery}/boot.efi.tzmap $out/"}
   '';
 in
 {
@@ -127,6 +172,7 @@ in
     efisp
     canoeImage
     abl
+    ablRecovery
     canoeCfg
     bootRoot
     efispBytes
