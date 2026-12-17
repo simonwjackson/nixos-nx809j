@@ -12,6 +12,11 @@
 #   - Upstream's units, udev rule and sysusers file are removed: its rule
 #     also starts adsprpcd on the ADSP's node, which hexagonrpcd serves
 #     here. ../modules/npu.nix declares cdsprpcd, its rule and the group.
+#   - fastrpc-healthcheck looks in the same NixOS paths: the firmware in
+#     /run/current-system/firmware (upstream /lib/firmware, where it found
+#     no CDSP firmware and so called the running CDSP "Offline"), the DSP
+#     libraries in the two directories above, the ARM libraries in
+#     /run/current-system/sw/lib (upstream /usr/lib).
 #   - The listeners (cdsprpcd, ...) dlopen their default listener library
 #     by bare name, and the prebuilt test libraries (test/linux/*.so,
 #     aarch64) need libcdsprpc.so.1; fastrpc_test sets LD_LIBRARY_PATH
@@ -43,6 +48,13 @@ stdenv.mkDerivation {
     substituteInPlace src/Makefile.am \
       --replace-fail ';/usr/lib/rfsa/adsp;/usr/lib/dsp;' \
         ';/run/current-system/sw/lib/rfsa/adsp;/run/current-system/sw/lib/dsp;'
+    substituteInPlace test/fastrpc_healthcheck.c \
+      --replace-fail '#define FW_BASE_PATH "/lib/firmware/"' \
+        '#define FW_BASE_PATH "/run/current-system/firmware/"' \
+      --replace-fail '#define LIBDIR "/usr/lib"' \
+        '#define LIBDIR "/run/current-system/sw/lib"' \
+      --replace-fail '{ "/usr/lib/dsp", "/usr/lib/rfsa/adsp" }' \
+        '{ "/run/current-system/sw/lib/dsp", "/run/current-system/sw/lib/rfsa/adsp" }'
   '';
 
   configureFlags = [
