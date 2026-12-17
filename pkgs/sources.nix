@@ -47,6 +47,8 @@ in
   denialGaming = inputs.nx809j-denial-gaming;
   # Practical-RIFE: the RIFE checkpoint's licence (MIT) and README.
   practicalRife = inputs.nx809j-practical-rife;
+  # ARGS for Phonewave's voicegen (./phonewave/audio.nix).
+  audioreachArgs = inputs.nx809j-audioreach-args;
   # tqftpserv 1.3 (the port's fedora/rpm/tqftpserv.spec).
   tqftpserv = inputs.nx809j-tqftpserv;
   # The Iris VA-API driver at the commit the port packages.

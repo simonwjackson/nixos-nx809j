@@ -5,7 +5,12 @@
 #
 # The phone's firmware is proprietary: a closure of this system must never
 # go to a binary cache.
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.hardware.nx809j;
 in
@@ -13,9 +18,19 @@ in
   config = lib.mkIf cfg.enable {
     hardware.firmware = [
       cfg.firmware.package
-      cfg.packages.publicFirmware
       cfg.packages.usbEthernetFirmware
-    ];
+    ]
+    ++ (
+      if cfg.kernel.source == "perpetua" then
+        # Perpetua's names for the same files, the GPU microcode; the
+        # topology is Phonewave's (./perpetua-audio.nix).
+        [
+          cfg.packages.gpuMicrocode
+          (pkgs.callPackage ../pkgs/firmware/perpetua.nix { deviceFirmware = cfg.firmware.package; })
+        ]
+      else
+        [ cfg.packages.publicFirmware ]
+    );
     # Signed remoteproc images stay byte for byte as the port installs them.
     hardware.firmwareCompression = "none";
     # linux-firmware's qcom and ath12k files would clash with the phone's.

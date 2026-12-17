@@ -24,7 +24,8 @@ let
   };
 in
 {
-  config = lib.mkIf cfg.enable {
+  # On linux-perpetua, ./perpetua-audio.nix (Phonewave's audio) instead.
+  config = lib.mkIf (cfg.enable && cfg.kernel.source != "perpetua") {
     # Without it some boots had no sound card: the codec macros and
     # SoundWire controllers were never requested.
     environment.etc."modules-load.d/nx809j-audio.conf".source =

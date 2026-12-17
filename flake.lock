@@ -69,6 +69,23 @@
         "type": "github"
       }
     },
+    "nx809j-audioreach-args": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1792071190,
+        "narHash": "sha256-07FN/kONPZjbt+NQoKZOJQVuInq9MhFdMPgZZaeDII8=",
+        "owner": "Audioreach",
+        "repo": "audioreach-graphservices",
+        "rev": "76d04ffb30caa1fe609b94f9f6081210cb962fc1",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Audioreach",
+        "repo": "audioreach-graphservices",
+        "rev": "76d04ffb30caa1fe609b94f9f6081210cb962fc1",
+        "type": "github"
+      }
+    },
     "nx809j-canoe": {
       "flake": false,
       "locked": {
@@ -364,6 +381,7 @@
         "mu-onecrypto": "mu-onecrypto",
         "nixpkgs": "nixpkgs",
         "nx809j-audioreach": "nx809j-audioreach",
+        "nx809j-audioreach-args": "nx809j-audioreach-args",
         "nx809j-canoe": "nx809j-canoe",
         "nx809j-denial-gaming": "nx809j-denial-gaming",
         "nx809j-fastrpc": "nx809j-fastrpc",

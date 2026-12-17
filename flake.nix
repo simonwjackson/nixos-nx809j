@@ -70,6 +70,13 @@
       url = "github:hzwer/Practical-RIFE/bbfd2ea90910789a860ea3e2b32a240cd577b75e";
       flake = false;
     };
+    # The open AudioReach graph services at the commit Phonewave's voicegen
+    # builds (services/audio/voicegen/Makefile ARGS_COMMIT), for the voice
+    # call profile on linux-perpetua (docs/perpetua.md).
+    nx809j-audioreach-args = {
+      url = "github:Audioreach/audioreach-graphservices/76d04ffb30caa1fe609b94f9f6081210cb962fc1";
+      flake = false;
+    };
     nx809j-tqftpserv = {
       url = "github:linux-msm/tqftpserv/b31de6db4f31d09119293203d39636b827f16321";
       flake = false;

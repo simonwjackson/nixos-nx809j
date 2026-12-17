@@ -22,6 +22,8 @@ let
     "nx809j-firmware.tar.gz"
     "nx809j-device-firmware"
     "nx809j-goodixfp64.tar.gz"
+    "MTP_canoe_wsa884x_acdb_cal.acdb"
+    "nx809j-voice-profile"
   ]
   ++ map (s: s.name) (lib.filter (s: s != null) (lib.attrValues cfg.bootChain.phoneFiles));
 
@@ -96,6 +98,7 @@ in
     ./npud.nix
     ./abl-boot.nix
     ./fingerprint.nix
+    ./perpetua-audio.nix
   ];
 
   options.hardware.nx809j = {
@@ -242,6 +245,26 @@ in
         inherit sources;
       };
       description = "Data for the phone that `buildSystem` makes (../pkgs/build.nix).";
+    };
+    perpetuaAudio = mkOption {
+      type = types.attrsOf types.unspecified;
+      internal = true;
+      readOnly = true;
+      default = import ../pkgs/phonewave/audio.nix {
+        inherit pkgs buildPkgs;
+        inherit (sources) phonewave;
+        args = sources.audioreachArgs;
+        acdb =
+          if cfg.audio.acdbHash == null then
+            null
+          else
+            buildPkgs.requireFile {
+              name = "MTP_canoe_wsa884x_acdb_cal.acdb";
+              sha256 = cfg.audio.acdbHash;
+              message = "Add the phone's stock ACDB to the store: nix-store --add-fixed sha256 MTP_canoe_wsa884x_acdb_cal.acdb (docs/perpetua.md).";
+            };
+      };
+      description = "Phonewave's audio for linux-perpetua (../pkgs/phonewave/audio.nix).";
     };
     dtbName = mkOption {
       type = types.str;
