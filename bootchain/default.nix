@@ -21,6 +21,7 @@
   phoneFiles,
   system ? null,
   via ? "mu",
+  ablMode ? 2,
   defaultEntry ? "linux",
 }:
 let
@@ -29,6 +30,7 @@ let
       pkgs
       sources
       via
+      ablMode
       defaultEntry
       ;
     inherit (pkgs) lib;

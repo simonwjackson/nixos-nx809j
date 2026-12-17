@@ -165,6 +165,22 @@ in
           Canoe's menu as the fallback.
         '';
       };
+      ablMode = mkOption {
+        type = types.enum [
+          0
+          1
+          2
+        ];
+        default = 2;
+        description = ''
+          Canoe's mode for the `linux-abl` entry (Canoe wiki canoe-cfg.md,
+          "Sidecars and modes"). 2, as the port runs it: ABL's KeyMint sees
+          the locked identity of boot.efi.gm2p. In mode 0 (honest unlocked)
+          the Goodix trusted app loads but reports no calibration
+          (2026-12-17); docs/fingerprint.md. With `devinfo-repair never`
+          Canoe never writes DeviceInfo.
+        '';
+      };
       defaultEntry = mkOption {
         type = types.enum [
           "linux"
@@ -247,7 +263,7 @@ in
       system = {
         inherit config;
       };
-      inherit (cfg.bootChain) via defaultEntry;
+      inherit (cfg.bootChain) via ablMode defaultEntry;
     };
   };
 }

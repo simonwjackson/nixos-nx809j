@@ -24,6 +24,8 @@
   # How Linux starts: "mu" (Canoe -> dispatcher -> Mu-Silicium) or "abl"
   # (Canoe -> ABL copy -> recovery_a Mu-Silicium), docs/boot-chain.md.
   via ? "mu",
+  # The Canoe mode of the linux-abl entry (0, 1 or 2), bootChain.ablMode.
+  ablMode ? 2,
   # canoe.cfg `default`: "linux", "linux-abl" (via = "abl") or "android-a".
   defaultEntry ? "linux",
 }:
@@ -133,7 +135,7 @@ let
     entry linux-abl
       title Linux (ABL)
       image boot.efi
-      mode 0
+      mode ${toString ablMode}
 
   '';
   canoeCfg = pkgs.writeText "canoe.cfg" (
