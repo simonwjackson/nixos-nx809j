@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 200" width="120" height="200" role="img" aria-label="nixos-nx809j">
+  <title>nixos-nx809j</title>
+  <rect x="4" y="4" width="112" height="192" rx="18" fill="#16161a" stroke="#3a3a42" stroke-width="3"/>
+  <rect x="12" y="14" width="96" height="164" rx="10" fill="#0b0b0e"/>
+  <rect x="44" y="186" width="32" height="3" rx="1.5" fill="#d7262d"/>
+  <g fill="none" stroke="#7ebae4" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M36 54 H52 L86 142"/>
+    <path d="M63 98 L36 142"/>
+  </g>
+</svg>
