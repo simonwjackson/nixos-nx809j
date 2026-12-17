@@ -127,7 +127,17 @@ let
   # uefi/canoe/install-boot-root.sh `--menu-mode silent --key-window-ms 1200`).
   # With via = "abl", "linux-abl" comes first and "linux" (Mu from the ESP)
   # stays as the fallback; nx809j-canoe-once arms "linux-abl" for each reboot.
-  canoeCfg = pkgs.writeText "canoe.cfg" ''
+  # (Each part is its own string: an interpolation inside one indented
+  # string would change how far Nix strips its lines.)
+  ablEntry = lib.optionalString (via == "abl") ''
+    entry linux-abl
+      title Linux (ABL)
+      image boot.efi
+      mode 0
+
+  '';
+  canoeCfg = pkgs.writeText "canoe.cfg" (
+    ''
       version 1
       generation 1
       menu-mode silent
@@ -139,15 +149,10 @@ let
       mode 0
       devinfo-repair never
 
-    ${
-      lib.optionalString (via == "abl") ''
-        entry linux-abl
-          title Linux (ABL, fingerprint)
-          image boot.efi
-          mode 0
-
-      ''
-    }  entry linux
+    ''
+    + ablEntry
+    + ''
+      entry linux
         title Linux${lib.optionalString (via == "abl") " (Mu)"}
         image EFI/BOOT/BOOTAA64.EFI
 
@@ -155,11 +160,16 @@ let
         title Android
         image boot_a.efi
         mode 0
-  '';
+    ''
+  );
 
   bootRoot = pkgs.runCommand "nx809j-canoe-boot-root" { } ''
     mkdir -p $out
     cp ${canoeCfg} $out/canoe.cfg
+    # Canoe reads keys at the start of a line and entry fields indented.
+    grep -qx 'default ${defaultEntry}' $out/canoe.cfg
+    grep -qx 'entry linux' $out/canoe.cfg
+    grep -qx 'entry android-a' $out/canoe.cfg
     cp ${abl}/boot_a.efi ${abl}/boot_a.efi.gm2p ${abl}/boot_a.efi.tzmap $out/
     ${lib.optionalString (
       via == "abl"
