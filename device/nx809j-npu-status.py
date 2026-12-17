@@ -140,9 +140,55 @@ def check_npud():
         line("ok" if status == 0 else "fail", "npud", f"PING answered, protocol v{version}")
     except OSError as e:
         line("fail", "npud", f"no PING answer on @denial-npud ({e})")
-    rife = "/var/lib/npud/fg_rife422_qnn.bin"
-    line("ok" if os.path.exists(rife) else "off", "npud frame generation (RIFE)",
-         "weights present" if os.path.exists(rife) else f"off: no {rife} (docs/npu.md)")
+    check_fg_weights()
+
+
+FG_FILES = ["/var/lib/npud/fg_rife422_qnn.bin", "/usr/share/npud/fg_rife422_qnn.bin"]
+
+
+def fg_weights_flag():
+    """The --fg-weights path in npud.service's command line, or None."""
+    r = subprocess.run(["systemctl", "show", "-p", "ExecStart", "--value", "npud.service"],
+                       capture_output=True, text=True)
+    words = r.stdout.split()
+    for i, w in enumerate(words[:-1]):
+        if w == "--fg-weights":
+            return words[i + 1]
+    return None
+
+
+def fg_header(path):
+    """Why npud would refuse the file (fg-graph.c's checks), or None."""
+    try:
+        size = os.path.getsize(path)
+        with open(path, "rb") as f:
+            head = f.read(20)
+    except OSError as e:
+        return e.strerror
+    if size <= 20 or size > 64 << 20:
+        return f"{size} bytes"
+    magic, ver, layers, acts = struct.unpack("<8sIII", head)
+    if (magic, ver, layers, acts) != (b"DFG422Q1", 1, 48, 96):
+        return f"not a DFG422Q1 v1 bundle ({magic!r} v{ver}, {layers} layers, {acts} ranges)"
+    return None
+
+
+def check_fg_weights():
+    """npud's frame generation: the weights file INIT_FG would load, in
+    npud's order (--fg-weights, then FG_FILES)."""
+    what = "npud frame generation (RIFE)"
+    flag = fg_weights_flag()
+    for path in ([flag] if flag else []) + FG_FILES:
+        if not os.path.lexists(path):
+            continue
+        err = fg_header(path)
+        if err:
+            line("fail", what, f"{path}: {err}")
+            return
+        source = "hardware.nx809j.npu.npud.frameGeneration" if path == flag else "placed by hand"
+        line("ok", what, f"on, {path} ({source})")
+        return
+    line("off", what, "off: no weights (hardware.nx809j.npu.npud.frameGeneration.enable, docs/npu.md)")
 
 
 check_cdsp()

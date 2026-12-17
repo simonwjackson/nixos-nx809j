@@ -166,6 +166,16 @@ in
       readOnly = true;
       description = "The phone's userland packages (../pkgs).";
     };
+    buildPackages = mkOption {
+      type = types.attrsOf types.unspecified;
+      internal = true;
+      readOnly = true;
+      default = import ../pkgs/build.nix {
+        pkgs = buildPkgs;
+        inherit sources;
+      };
+      description = "Data for the phone that `buildSystem` makes (../pkgs/build.nix).";
+    };
     dtbName = mkOption {
       type = types.str;
       internal = true;
