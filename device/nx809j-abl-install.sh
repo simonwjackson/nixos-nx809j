@@ -14,15 +14,29 @@
 #                             file has that entry (nx809j-boot-default sets
 #                             it); the old file becomes canoe.cfg.prev.
 # Never: boot_a.efi, misc, efisp, abl, persist or any other partition.
+#
+# With bootChain.via = "perpetua-abl" (docs/perpetua.md), recovery_a gets
+# the boot image of the system being installed ($1) instead of Mu:
+# NX809J_PERPETUA_IMAGE names nx809j-perpetua-image, which writes it.
 set -euo pipefail
 
 esp=${NX809J_ESP:-/boot}
 root=${NX809J_CANOE_ROOT:?}
 image=${NX809J_MU_RECOVERY:-}
 state=${NX809J_ABL_STATE:-/var/lib/nx809j-abl}
+what="Mu-Silicium (without TzDxe)"
 
 die() { echo "nx809j-abl-install: $*" >&2; exit 1; }
 say() { echo "nx809j-abl-install: $*"; }
+
+if [ -n "${NX809J_PERPETUA_IMAGE:-}" ]; then
+	top=${1:?usage: nx809j-abl-install <toplevel>}
+	mkdir -p "$state"
+	chmod 0700 "$state"
+	image=$state/recovery_a.perpetua.img
+	"$NX809J_PERPETUA_IMAGE" "$top" "$image"
+	what="Perpetua for $top"
+fi
 
 [ "${NX809J_ESP_TEST:-}" = 1 ] || mountpoint -q "$esp" || die "$esp is not mounted (the esp partition)"
 [ -e "$esp/EFI/BOOT/BOOTAA64.EFI" ] && [ -e "$esp/canoe.cfg" ] ||
@@ -50,7 +64,7 @@ if [ -n "$image" ]; then
 			sync -f "$state/recovery_a.before.img"
 			say "saved recovery_a ($have) in $state/recovery_a.before.img"
 		fi
-		say "writing Mu-Silicium (without TzDxe) to $dev"
+		say "writing $what to $dev"
 		dd if="$image" of="$dev" bs=4M conv=fsync status=none
 		blockdev --flushbufs "$dev"
 		echo 3 >/proc/sys/vm/drop_caches

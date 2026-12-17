@@ -19,6 +19,18 @@
 let
   cfg = config.hardware.nx809j;
   chain = config.system.build.nx809j;
+  perpetua = cfg.bootChain.via == "perpetua-abl";
+
+  # recovery_a's boot image for one system (docs/perpetua.md).
+  perpetuaImage = pkgs.writeShellApplication {
+    name = "nx809j-perpetua-image";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.gnugrep
+      pkgs.android-tools
+    ];
+    text = builtins.readFile ../device/nx809j-perpetua-image.sh;
+  };
 
   ablInstall = pkgs.writeShellApplication {
     name = "nx809j-abl-install";
@@ -32,7 +44,12 @@ let
     ];
     text = ''
       export NX809J_CANOE_ROOT=${chain.canoe.bootRoot}
-      export NX809J_MU_RECOVERY=${chain.muRecovery}/Mu-nx809j.img
+      ${
+        if perpetua then
+          "export NX809J_PERPETUA_IMAGE=${lib.getExe perpetuaImage}"
+        else
+          "export NX809J_MU_RECOVERY=${chain.muRecovery}/Mu-nx809j.img"
+      }
       ${builtins.readFile ../device/nx809j-abl-install.sh}
     '';
   };
@@ -59,9 +76,9 @@ let
   };
 in
 {
-  config = lib.mkIf (cfg.enable && cfg.bootChain.via == "abl") {
+  config = lib.mkIf (cfg.enable && (cfg.bootChain.via == "abl" || perpetua)) {
     hardware.nx809j.boot.extraInstallCommands = ''
-      ${lib.getExe ablInstall}
+      ${lib.getExe ablInstall} "$1"
     '';
 
     # Pulled in by reboot.target, so every reboot arms the boot-once record
@@ -80,6 +97,7 @@ in
     environment.systemPackages = [
       ablInstall
       rebootAndroid
-    ];
+    ]
+    ++ lib.optional perpetua perpetuaImage;
   };
 }

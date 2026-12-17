@@ -14,6 +14,12 @@
       url = "github:Reixo0/linux/nx809j";
       flake = false;
     };
+    # linux-perpetua, Denial's phone kernel (hardware.nx809j.kernel.source =
+    # "perpetua", docs/perpetua.md). The lock pins the branch.
+    nx809j-perpetua = {
+      url = "github:denialwm/linux-perpetua/perpetua/v7.3";
+      flake = false;
+    };
 
     # The rest of the boot chain and userland, pinned where the port's
     # build was proven.

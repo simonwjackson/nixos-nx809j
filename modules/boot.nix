@@ -33,9 +33,27 @@ let
 
   # The hook NixOS runs: the ESP install, then what other parts add (the
   # ABL boot, ./abl-boot.nix), each with the toplevel as $1.
+  # With Perpetua (docs/perpetua.md) the ESP keeps the last system of the old
+  # kernel, the fallback through Mu: the hook does not write it, and keeps
+  # that system from garbage collection.
+  perpetua = cfg.bootChain.via == "perpetua-abl";
+  espStep =
+    if perpetua then
+      ''
+        fallback=$(${pkgs.gnused}/bin/sed -n 's|.* init=\(/nix/store/[^ ]*\)/init.*|\1|p' \
+          /boot/loader/entries/${config.networking.hostName}.conf 2>/dev/null || true)
+        if [ -n "$fallback" ] && [ -e "$fallback" ]; then
+          ln -sfn "$fallback" /nix/var/nix/gcroots/nx809j-esp-fallback
+        fi
+      ''
+    else
+      ''
+        ${lib.getExe espInstall} "$1"
+      '';
+
   installHook = pkgs.writeShellScript "nx809j-install-hook" ''
     set -euo pipefail
-    ${lib.getExe espInstall} "$1"
+    ${espStep}
     ${cfg.boot.extraInstallCommands}
   '';
 in
@@ -56,7 +74,16 @@ in
     lib.mkMerge [
       {
         boot.kernelPackages = pkgs.linuxPackagesFor cfg.kernel.package;
+      }
 
+      # Perpetua: the kernel mounts the root and starts stage 2 itself, and
+      # its command line is the built-in tree's (pkgs/kernel/perpetua/0001).
+      (lib.mkIf perpetua {
+        boot.initrd.enable = false;
+        boot.kernelParams = [ "mem_sleep_default=s2idle" ];
+      })
+
+      (lib.mkIf (!perpetua) {
         # The port's systemd-boot entry for its Fedora image
         # (fedora/rpm/nx809j.conf), without its bring-up initramfs
         # arguments: this kernel has no built-in initramfs and NixOS's
@@ -85,7 +112,9 @@ in
         # No TPM the kernel drives: the systemd initrd's TPM2 units would
         # ask for tpm-crb and tpm-tis, which the kernel does not build.
         boot.initrd.systemd.tpm2.enable = false;
+      })
 
+      {
         boot.loader.grub.enable = false;
         boot.loader.systemd-boot.enable = false;
         boot.loader.external = {

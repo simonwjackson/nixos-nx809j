@@ -23,6 +23,7 @@
   via ? "mu",
   ablMode ? 2,
   defaultEntry ? "linux",
+  ablTitle ? "Linux (ABL)",
 }:
 let
   canoe = import ./canoe {
@@ -32,6 +33,7 @@ let
       via
       ablMode
       defaultEntry
+      ablTitle
       ;
     inherit (pkgs) lib;
     inputs = phoneFiles;

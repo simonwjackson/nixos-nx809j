@@ -40,12 +40,17 @@ let
         crossSystem = hostSystem;
       };
 
-  kernelParts = import ../pkgs/kernel {
-    cross = kernelPkgs;
-    inherit sources;
-    extraPatches = cfg.kernel.patches;
-    extraFragments = cfg.kernel.configFragments;
-  };
+  # The kernel tree: Reixo0's nx809j-mainline (../pkgs/kernel) or
+  # linux-perpetua (../pkgs/kernel/perpetua, docs/perpetua.md).
+  kernelParts =
+    import (if cfg.kernel.source == "perpetua" then ../pkgs/kernel/perpetua else ../pkgs/kernel)
+      {
+        cross = kernelPkgs;
+        inherit sources;
+        extraPatches = cfg.kernel.patches;
+        extraFragments = cfg.kernel.configFragments;
+      };
+  perpetua = cfg.kernel.source == "perpetua";
 
   phoneFileType = types.nullOr (
     types.submodule {
@@ -110,10 +115,24 @@ in
     };
 
     kernel = {
+      source = mkOption {
+        type = types.enum [
+          "nx809j-mainline"
+          "perpetua"
+        ];
+        default = "nx809j-mainline";
+        description = ''
+          The kernel tree. "nx809j-mainline": Reixo0/linux `nx809j` with this
+          flake's patches, booted through Mu-Silicium (bootChain.via "mu" or
+          "abl"). "perpetua": denialwm/linux-perpetua, Denial's phone
+          kernel, booted from recovery_a through ABL without an initrd
+          (bootChain.via = "perpetua-abl", docs/perpetua.md).
+        '';
+      };
       package = mkOption {
         type = types.package;
         default = kernelParts.kernel;
-        defaultText = lib.literalMD "Reixo0/linux `nx809j` with this flake's patches";
+        defaultText = lib.literalMD "the tree `kernel.source` names, with this flake's patches";
         description = "The kernel. Its outputs must hold the board DTB (dtbs/qcom/kaanapali-nubia-nx809j.dtb).";
       };
       patches = mkOption {
@@ -152,10 +171,16 @@ in
         type = types.enum [
           "mu"
           "abl"
+          "perpetua-abl"
         ];
         default = "mu";
         description = ''
-          How Canoe starts Linux (docs/boot-chain.md). "mu": the ESP
+          How Canoe starts Linux (docs/boot-chain.md). "perpetua-abl"
+          (with kernel.source = "perpetua", docs/perpetua.md): Canoe's
+          `linux-abl` entry starts the ABL copy, which boots Perpetua from
+          recovery_a; the kernel mounts the root itself and NixOS runs
+          without an initrd. The ESP's systemd-boot entry keeps the last
+          system of the old kernel as the fallback. "mu": the ESP
           dispatcher starts Mu-Silicium. "abl": a copy of the phone's ABL
           starts Mu-Silicium without TzDxe from recovery_a (Canoe entry
           `linux-abl`), so ABL sets KeyMint up and Linux owns the TrustZone
@@ -243,6 +268,13 @@ in
         '';
       }
       {
+        assertion = perpetua == (cfg.bootChain.via == "perpetua-abl");
+        message = ''
+          hardware.nx809j: kernel.source = "perpetua" boots only with
+          bootChain.via = "perpetua-abl", and that way only boots Perpetua.
+        '';
+      }
+      {
         # The Adreno 840 needs Mesa 26.0 or newer (port README, "GPU").
         assertion = lib.versionAtLeast pkgs.mesa.version "26.0";
         message = "hardware.nx809j: the Adreno 840 needs Mesa 26.0 or newer; nixpkgs has ${pkgs.mesa.version}.";
@@ -263,7 +295,11 @@ in
       system = {
         inherit config;
       };
-      inherit (cfg.bootChain) via ablMode defaultEntry;
+      inherit (cfg.bootChain) ablMode defaultEntry;
+      # Canoe's side of perpetua-abl is the ABL boot's: the same entry and
+      # ABL copy, with Perpetua in recovery_a instead of Mu.
+      via = if cfg.bootChain.via == "perpetua-abl" then "abl" else cfg.bootChain.via;
+      ablTitle = if perpetua then "Linux (Perpetua)" else "Linux (ABL)";
     };
   };
 }

@@ -28,6 +28,8 @@
   ablMode ? 2,
   # canoe.cfg `default`: "linux", "linux-abl" (via = "abl") or "android-a".
   defaultEntry ? "linux",
+  # The linux-abl entry's title in Canoe's menu.
+  ablTitle ? "Linux (ABL)",
 }:
 assert builtins.elem via [
   "mu"
@@ -133,7 +135,7 @@ let
   # string would change how far Nix strips its lines.)
   ablEntry = lib.optionalString (via == "abl") ''
     entry linux-abl
-      title Linux (ABL)
+      title ${ablTitle}
       image boot.efi
       mode ${toString ablMode}
 

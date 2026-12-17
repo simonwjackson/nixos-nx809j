@@ -27,6 +27,8 @@ in
   port = inputs.nx809j-port;
   # Reixo0/linux branch nx809j: linux-next with the port's patches/.
   linux = inputs.nx809j-linux;
+  # denialwm/linux-perpetua branch perpetua/v7.3 (docs/perpetua.md).
+  perpetua = inputs.nx809j-perpetua;
   # Canoe boot manager (CANOE-BDS 7.0.11), its ABL patcher and canoe-image.
   canoe = inputs.nx809j-canoe;
   # The Mu-Silicium device port: nx809jPkg, driver extraction, esp-dispatch.
