@@ -10,7 +10,7 @@ working. It does not choose a desktop, users, a network or a carrier.
 | Kernel | Reixo0/linux `nx809j` + this flake's patches, LLVM, cross-built on x86_64 | `kernel.*`, `buildSystem` |
 | Boot | partition mounts, the ESP install hook, `nx809j-boot-default`, slot a marked successful | `boot.fileSystems` |
 | Boot chain | Canoe, Mu-Silicium, the dispatcher, ESP and root images, the GPT tool; the ABL boot (Mu-Silicium in recovery_a) | `bootChain.*` |
-| Fingerprint | Phonewave's Goodix stack, fprintd, the PIN provider for Denial ([fingerprint.md](fingerprint.md)) | `fingerprint.*` |
+| Fingerprint (experimental: resets in s2idle) | Phonewave's Goodix stack, fprintd, the PIN provider for Denial ([fingerprint.md](fingerprint.md)) | `fingerprint.*` |
 | Firmware | the phone's own (by hash), GPU microcode, the audio topology, Realtek USB Ethernet | `firmware.*` |
 | Modem file system | rmtfs (from copies), tqftpserv 1.3, the DSP crash rules | |
 | Audio | UCM, topology, the audio PD (hexagonrpcd), PipeWire, the port's role sinks | |

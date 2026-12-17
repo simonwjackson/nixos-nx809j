@@ -45,6 +45,19 @@ Check from a root shell (no finger needed; it powers the sensor briefly):
 On the Mu fallback, secure storage fails (`listener=0x2000 ...
 errno=17`: Mu's TzDxe holds that listener), and fprintd with it.
 
+## Status (2026-12-17): experimental, resets in s2idle
+
+On the author's phone the ABL boot hard-resets during s2idle within
+minutes while `goodix-secure-storage` holds its QTEE listeners: 3 of 3
+ABL boots, after 17 to ~260 sleeps. The same ABL boot slept 208 times in
+21 minutes with secure storage and fprintd stopped, and reset ~3.5
+minutes after secure storage alone was started again. Enrolment was not
+reached. Inferred cause: Linux-owned QTEE listeners across s2idle with
+this kernel; the port's kernel, which runs the same stack, has later sleep
+patches (Reixo0/linux 1c23b21267 and the DDR bandwidth changes) that this
+pin lacks. Until that is solved, keep `fingerprint.enable` off on a phone
+that sleeps.
+
 ## The parts
 
 | Part | Where | What |
