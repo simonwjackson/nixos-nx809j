@@ -74,7 +74,9 @@ nix run github:simonwjackson/nixos-nx809j#stage-phone-files -- \
 }
 ```
 
-with the lines `stage-phone-files` printed in `configuration.nix`. The
+with the lines `stage-phone-files` printed in `configuration.nix` (the
+system itself needs `abl` and `vbmeta_a`: each switch installs the ABL
+copy built from them). The
 defaults give the boot above: `kernel.source = "perpetua"`,
 `bootChain.via = "perpetua-abl"`, `bootChain.defaultEntry = "linux-abl"`,
 `bootChain.ablMode = 2`. The hostname names the ESP's fallback entry

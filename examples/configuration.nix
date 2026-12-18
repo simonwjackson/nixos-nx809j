@@ -18,8 +18,12 @@
     # wifi.country = "US";
     # A USB network and serial console for the first boots.
     usbGadget.enable = true;
-    # The files the boot-chain images need (docs/install.md):
+    # The phone's own boot files (docs/install.md). The system needs abl and
+    # vbmeta_a (the ABL copy each switch installs); the images need all four.
+    # bootChain.phoneFiles.abl = { name = "abl.img"; sha256 = "..."; };
+    # bootChain.phoneFiles.vbmeta_a = { name = "vbmeta_a.img"; sha256 = "..."; };
     # bootChain.phoneFiles.uefi_a = { name = "uefi_a.img"; sha256 = "..."; };
+    # bootChain.phoneFiles.gpt_txt = { name = "gpt.txt"; sha256 = "..."; };
     # The phone's stock ACDB, for audio in calls (docs/perpetua.md, "Calls"):
     # audio.acdbHash = "...";
     # The legacy path: Reixo0's nx809j-mainline kernel through Mu-Silicium

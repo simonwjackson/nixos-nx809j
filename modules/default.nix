@@ -74,7 +74,7 @@ let
     mkOption {
       type = phoneFileType;
       default = null;
-      description = "${what}, staged by hash (docs/install.md). Needed only for the boot-chain images.";
+      description = "${what}, staged by hash (docs/install.md). The images need all four; with the ABL boot (the default \"perpetua-abl\", or \"abl\") the system itself needs `abl` and `vbmeta_a`, for the ABL copy a switch writes to the ESP.";
     };
 in
 {
