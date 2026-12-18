@@ -162,6 +162,18 @@ Every reboot of the 17:05 test came back to Perpetua, because
 `nx809j-canoe-once` armed `linux-abl` on each reboot. It no longer does
 (`armOnReboot`).
 
+## Sleep (open)
+
+On 2026-12-17 a 20 s s2idle (`rtcwake -m mem -s 20`) reset asama four
+times out of four: with the fingerprint stack on and off, and with the CPUs'
+deep idle state on and off. Sleeps that something woke after 2 to 8 s came
+back. The journal ends before the suspend line, so the reset comes before
+the journal is flushed. Until the cause is found, `hardware.nx809j.sleep.suspend`
+is off on Perpetua: logind refuses suspend and nx809j-sleep does not run.
+The screen still turns off. Leads: the USB cable to the PC (the port's
+USB-C sleep lock does not fire on Perpetua), the port's sleep script and
+hooks (Phonewave suspends through logind only), and Droidloom.
+
 ## Before Canoe's default moves to Perpetua
 
 The power key wakes the phone with the screen off, Denial starts, grim

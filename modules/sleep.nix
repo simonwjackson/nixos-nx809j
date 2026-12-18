@@ -27,6 +27,18 @@ in
       default = true;
       description = "The port's sleep policy (nx809j-sleep): suspend while the screen is off, as Android does.";
     };
+    suspend = lib.mkOption {
+      type = lib.types.bool;
+      default = cfg.kernel.source != "perpetua";
+      defaultText = lib.literalExpression ''kernel.source != "perpetua"'';
+      description = ''
+        Let the phone suspend (s2idle). Off on linux-perpetua for now: a
+        20 s s2idle reset asama on 2026-12-17 with the fingerprint stack on
+        and off, deep idle on and off (docs/perpetua.md). Off, logind
+        refuses suspend (AllowSuspend=no) and nx809j-sleep does not run;
+        the screen still turns off. Costs battery.
+      '';
+    };
     package = lib.mkOption {
       type = lib.types.package;
       default = config.hardware.nx809j.packages.sleepPolicy;
@@ -42,7 +54,15 @@ in
         # Iris VA-API driver).
         services.udev.packages = [ rules ];
       }
-      (lib.mkIf cfg.sleep.enable {
+      (lib.mkIf (!cfg.sleep.suspend) {
+        systemd.sleep.settings.Sleep = {
+          AllowSuspend = false;
+          AllowHibernation = false;
+          AllowSuspendThenHibernate = false;
+          AllowHybridSleep = false;
+        };
+      })
+      (lib.mkIf (cfg.sleep.enable && cfg.sleep.suspend) {
         systemd.services.nx809j-sleep = {
           description = "Phone sleep policy";
           wantedBy = [ "multi-user.target" ];
