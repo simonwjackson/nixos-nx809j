@@ -69,6 +69,15 @@ let
       substituteInPlace fp/goodix/goodix-worker-ops.c --replace-fail \
         'if (!ret && w->slide_enroll) ret = simple(w, 1001, 24);' \
         'if (!ret && w->slide_enroll) fputs("Goodix post-enroll stitch skipped\n", stderr);'
+      # The contact child takes "the one direct multitouch device" and gives
+      # up when there are two: a Razer Kishi V2 on USB-C adds one, and every
+      # lock-screen verify then failed ("DFP1 unavailable", 2026-12-17).
+      # Only the phone's own bus counts: skip USB, Bluetooth and virtual
+      # devices. Reported to Phonewave.
+      substituteInPlace fp/uff/uff-contact.h --replace-fail \
+        '        if (fd<0) continue;' \
+        '        if (fd<0) continue;
+        { struct input_id bus; if (ioctl(fd,EVIOCGID,&bus) || bus.bustype==BUS_USB || bus.bustype==BUS_BLUETOOTH || bus.bustype==BUS_VIRTUAL) {close(fd);continue;} }'
       substituteInPlace fp/uff/calibration \
         --replace-fail '/usr/lib/modules/$(uname -r)/fingerprint/sensor.conf' '${run}/tail/fingerprint/sensor.conf'
     '';
