@@ -60,6 +60,15 @@ let
         --replace-fail '"/sys/bus/platform/drivers/tee-fp"' '"/sys/bus/platform/drivers/goodix-tee-fp"'
     ''
     + ''
+      # asama, 2026-12-17: the trusted app's post-enrol stitch (1001/24, slide
+      # enrolment) answered -90 right after the template was saved (1000/9
+      # status 0), and every later command of the session failed, so no
+      # enrolment completed. Skip the stitch: the template stays as saved,
+      # and verification stitches it itself (the comment above that call).
+      # Experimental; reported to Phonewave.
+      substituteInPlace fp/goodix/goodix-worker-ops.c --replace-fail \
+        'if (!ret && w->slide_enroll) ret = simple(w, 1001, 24);' \
+        'if (!ret && w->slide_enroll) fputs("Goodix post-enroll stitch skipped\n", stderr);'
       substituteInPlace fp/uff/calibration \
         --replace-fail '/usr/lib/modules/$(uname -r)/fingerprint/sensor.conf' '${run}/tail/fingerprint/sensor.conf'
     '';
