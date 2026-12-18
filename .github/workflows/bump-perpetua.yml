@@ -52,8 +52,11 @@ jobs:
           } >> "$GITHUB_OUTPUT"
       - name: Update the Perpetua input
         run: nix flake update nx809j-perpetua
+      - name: Fetch the inputs through git (.github/prefetch-inputs.sh)
+        run: .github/prefetch-inputs.sh
       - name: Evaluate
         run: |
+          nix flake check|
           nix flake check --show-trace
           nix eval --raw .#nixosConfigurations.example.config.system.build.toplevel.drvPath
       - name: Describe the change

@@ -14,4 +14,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: DeterminateSystems/nix-installer-action@v16
+      - name: Fetch the inputs through git (.github/prefetch-inputs.sh)
+        run: .github/prefetch-inputs.sh
       - run: nix flake check --show-trace
