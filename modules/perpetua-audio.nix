@@ -65,8 +65,13 @@ in
     environment.systemPackages = [ pa.callaudio ];
     services.dbus.packages = [ pa.callaudio ];
     systemd.packages = [ pa.callaudio ];
+    # Only the phone's people talk to dmail (group dmail); another account's
+    # callaudio (Korri's) was refused by dmail's bus policy.
     systemd.user.services.callaudio = people // {
       environment.ALSA_CONFIG_UCM2 = "${pa.ucm2}";
+      unitConfig = people.unitConfig // {
+        ConditionGroup = "dmail";
+      };
     };
 
     services.pipewire.wireplumber.configPackages = [
