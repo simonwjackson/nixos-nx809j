@@ -21,7 +21,10 @@
 let
   cfg = config.hardware.nx809j;
   fcfg = cfg.fingerprint;
-  fp = cfg.packages.fingerprint;
+  fp = cfg.packages.fingerprint.override { kernelSource = cfg.kernel.source; };
+  # The sensor's control node: the mainline port's goodix-tee-fp, or
+  # linux-perpetua's tee-fp (../pkgs/fingerprint).
+  controlNode = if cfg.kernel.source == "perpetua" then "/dev/tee_fp" else "/dev/goodix_fp";
   lib' = "${fp.stack}/lib/phonewave-fingerprint";
   run = "/run/phonewave-fingerprint";
   tail = fp.tail fcfg.firmware;
@@ -82,8 +85,8 @@ in
   config = lib.mkIf (cfg.enable && fcfg.enable) {
     assertions = [
       {
-        assertion = cfg.bootChain.via == "abl";
-        message = "hardware.nx809j.fingerprint needs hardware.nx809j.bootChain.via = \"abl\": only ABL sets KeyMint up.";
+        assertion = cfg.bootChain.via == "abl" || cfg.bootChain.via == "perpetua-abl";
+        message = "hardware.nx809j.fingerprint needs hardware.nx809j.bootChain.via = \"abl\" or \"perpetua-abl\": only ABL sets KeyMint up.";
       }
       {
         assertion = fcfg.firmwareHash != null;
@@ -217,7 +220,7 @@ in
         ReadWritePaths = [ "-${run}" ];
         DeviceAllow = [
           "/dev/tee0 rw"
-          "/dev/goodix_fp rw"
+          "${controlNode} rw"
           "/dev/dma_heap/system rw"
           "char-input r"
         ];

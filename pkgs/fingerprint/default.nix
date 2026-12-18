@@ -18,9 +18,10 @@
 #     group-writable parent (/nix/store) or more than one link (the store's
 #     hard links), so ../../modules/fingerprint.nix copies them there; the
 #     helper's lock is in the same folder, which fprintd may write;
-#   - this kernel's sensor control node is /dev/goodix_fp and its driver
-#     goodix-tee-fp (the port's); Phonewave's kernel calls them /dev/tee_fp
-#     and tee-fp. Same ioctls and state structure.
+#   - on the mainline port's kernel the sensor control node is
+#     /dev/goodix_fp and its driver goodix-tee-fp; linux-perpetua (kernel
+#     "perpetua") calls them /dev/tee_fp and tee-fp, as Phonewave's sources
+#     do. Same ioctls and state structure.
 {
   lib,
   stdenv,
@@ -30,10 +31,14 @@
   libfprint,
   fprintd,
   sources,
+  # hardware.nx809j.kernel.source: "nx809j-mainline" or "perpetua".
+  kernelSource ? "nx809j-mainline",
 }:
 let
   fp = "${sources.phonewave}/services/fingerprint";
   run = "/run/phonewave-fingerprint";
+  perpetua = kernelSource == "perpetua";
+  kernelTree = if perpetua then sources.perpetua else sources.linux;
 
   stack = stdenv.mkDerivation {
     pname = "phonewave-fingerprint";
@@ -46,11 +51,15 @@ let
     '';
     postPatch = ''
       for p in fp/uff/deps/minkipc/*.patch; do patch -d minkipc -Np1 < "$p"; done
+    ''
+    + lib.optionalString (!perpetua) ''
       # goodix-probe.c is included by the worker.
       substituteInPlace fp/goodix/goodix-service-worker.c fp/goodix/goodix-probe.c \
         --replace-fail '"/dev/tee_fp"' '"/dev/goodix_fp"'
       substituteInPlace fp/goodix/goodix-probe.c \
         --replace-fail '"/sys/bus/platform/drivers/tee-fp"' '"/sys/bus/platform/drivers/goodix-tee-fp"'
+    ''
+    + ''
       substituteInPlace fp/uff/calibration \
         --replace-fail '/usr/lib/modules/$(uname -r)/fingerprint/sensor.conf' '${run}/tail/fingerprint/sensor.conf'
     '';
@@ -60,7 +69,7 @@ let
       mkdir -p $inc/linux out
       cp fp/uff/include/linux/*.h $inc/linux/
       # The running kernel's TEE interface (qcomtee's object calls).
-      cp ${sources.linux}/include/uapi/linux/tee.h $inc/linux/
+      cp ${kernelTree}/include/uapi/linux/tee.h $inc/linux/
       deps="-DUSE_QCBOR -I$inc -Iquic-teec/libqcomtee/include -Iqcbor/inc"
       mink="-Iquic-teec/libqcomtee/src -Iminkipc/listeners/libfsservice/fs -Iminkipc/listeners/libfsservice/gpfs -Iminkipc/listeners/libfsservice/cmn"
       cc="$CC -std=gnu11 -D_GNU_SOURCE -O2 -g"
