@@ -80,6 +80,13 @@ stdenvNoCC.mkDerivation {
     cp $vfw/gen80200_zap.mbn $vfw/vpu40_2v.mbn $fw/${dev}/
     cp $vfw/aw882xx_acf.bin $fw/${dev}/aw88461_acf.bin
     cp $vfw/aw9620x_reg_0.bin $vfw/aw9620x_reg_1.bin $fw/${dev}/
+    # The stock GPU microcode, for linux-perpetua only (./perpetua.nix links
+    # it as qcom/gen80200_*); the mainline port takes linux-firmware's.
+    if [ -e $vfw/gen80200_gmu.bin ]; then
+      mkdir -p $out/share/qcom/kaanapali/Nubia/NX809J-gpu
+      cp $vfw/gen80200_gmu.bin $vfw/gen80200_sqe.fw $vfw/gen80200_aqe.fw \
+        $out/share/qcom/kaanapali/Nubia/NX809J-gpu/
+    fi
 
     # scripts/pack-firmware.py: squash the split remoteproc images.
     for name in adsp adsp_dtb cdsp cdsp_dtb modem modem_dtb ipa_fws; do

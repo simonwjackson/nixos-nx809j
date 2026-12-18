@@ -14,7 +14,9 @@
 # plus dsp/adsp for the audio PD (firmware-files.sh share) and dsp/cdsp for
 # the CDSP's FastRPC shells (../../modules/npu.nix):
 #
-#   vendor/firmware    gen80200_zap.mbn vpu40_2v.mbn aw882xx_acf.bin aw9620x_reg_{0,1}.bin
+#   vendor/firmware    gen80200_zap.mbn vpu40_2v.mbn aw882xx_acf.bin aw9620x_reg_{0,1}.bin,
+#                      gen80200_{gmu.bin,sqe.fw,aqe.fw} (the stock GPU microcode,
+#                      which linux-perpetua's GMU support expects: 5.3.39)
 #   modem/image        {adsp,adsp_dtb,cdsp,cdsp_dtb,modem,modem_dtb,ipa_fws}.mdt + .bNN,
 #                      modemr.jsn, modem_pr/, modem_oem/,
 #                      peach/{amss20.bin,phy_ucode20.elf,aux_ucode20.elf,bdwlan.elf,
@@ -50,7 +52,8 @@ need() {
 	printf '%s\n' "$1" >>"$list"
 }
 
-for f in gen80200_zap.mbn vpu40_2v.mbn aw882xx_acf.bin aw9620x_reg_0.bin aw9620x_reg_1.bin; do
+for f in gen80200_zap.mbn vpu40_2v.mbn aw882xx_acf.bin aw9620x_reg_0.bin aw9620x_reg_1.bin \
+	gen80200_gmu.bin gen80200_sqe.fw gen80200_aqe.fw; do
 	need "vendor/firmware/$f"
 done
 

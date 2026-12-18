@@ -76,6 +76,19 @@ let
   };
 in
 {
+  options.hardware.nx809j.bootChain.armOnReboot = lib.mkOption {
+    type = lib.types.bool;
+    default = cfg.bootChain.via == "abl";
+    defaultText = lib.literalExpression ''bootChain.via == "abl"'';
+    description = ''
+      Arm Canoe's `linux-abl` entry in misc on every reboot
+      (nx809j-canoe-once.service). Off with via = "perpetua-abl" until
+      Perpetua is proven: a reboot then takes canoe.cfg's default (Mu), and
+      a Perpetua test boot is armed by hand, once, with `nx809j-canoe-once`
+      (docs/perpetua.md).
+    '';
+  };
+
   config = lib.mkIf (cfg.enable && (cfg.bootChain.via == "abl" || perpetua)) {
     hardware.nx809j.boot.extraInstallCommands = ''
       ${lib.getExe ablInstall} "$1"
@@ -83,7 +96,7 @@ in
 
     # Pulled in by reboot.target, so every reboot arms the boot-once record
     # while the journal still runs; power off does not.
-    systemd.services.nx809j-canoe-once = {
+    systemd.services.nx809j-canoe-once = lib.mkIf cfg.bootChain.armOnReboot {
       description = "Come back to Linux through Canoe's linux-abl entry after this reboot";
       wantedBy = [ "reboot.target" ];
       before = [ "systemd-reboot.service" ];
@@ -97,6 +110,8 @@ in
     environment.systemPackages = [
       ablInstall
       rebootAndroid
+      # Arms linux-abl for the next boot only.
+      canoeOnce
     ]
     ++ lib.optional perpetua perpetuaImage;
   };

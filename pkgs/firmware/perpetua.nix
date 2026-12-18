@@ -6,6 +6,9 @@
 #       file when it holds them
 #   qcom/kaanapali/nubia/nx809j-vendor/*      vendor/firmware's files
 #   ath12k/WCN7860/hw2.0/*                    the Wi-Fi files of PEACH/hw2.0
+#   qcom/gen80200_{gmu.bin,sqe.fw,aqe.fw}     the stock GPU microcode (GMU
+#       5.3.39, what Perpetua's gpu-acd.md was measured with, as Phonewave's
+#       tail carries it; not linux-firmware's 5.3.23)
 #
 # Only links: the files stay in the device firmware's output, which this
 # output refers to. It is as proprietary as that one.
@@ -37,6 +40,12 @@ runCommand "nx809j-perpetua-firmware-names"
       ln -s $f $fw/ath12k/WCN7860/hw2.0/
     done
     test -e $fw/ath12k/WCN7860/hw2.0/amss.bin
+    gpu=${deviceFirmware}/share/qcom/kaanapali/Nubia/NX809J-gpu
+    mkdir -p $fw/qcom
+    for name in gen80200_gmu.bin gen80200_sqe.fw gen80200_aqe.fw; do
+      test -s $gpu/$name
+      ln -s $gpu/$name $fw/qcom/$name
+    done
     # Perpetua's ath12k asks for qdss.cfg, and stops without it.
     ln -s $src/ath12k/PEACH/hw2.0/qdss_trace_config.cfg $fw/ath12k/WCN7860/hw2.0/qdss.cfg
   ''

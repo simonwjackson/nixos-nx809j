@@ -22,10 +22,9 @@ in
     ]
     ++ (
       if cfg.kernel.source == "perpetua" then
-        # Perpetua's names for the same files, the GPU microcode; the
+        # Perpetua's names for the same files, the stock GPU microcode; the
         # topology is Phonewave's (./perpetua-audio.nix).
         [
-          cfg.packages.gpuMicrocode
           (pkgs.callPackage ../pkgs/firmware/perpetua.nix { deviceFirmware = cfg.firmware.package; })
         ]
       else
