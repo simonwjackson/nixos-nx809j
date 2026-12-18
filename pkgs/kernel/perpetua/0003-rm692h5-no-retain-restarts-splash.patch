@@ -1,0 +1,31 @@
+From 82c775eb941b04a183dbaa752e5e5d1ef829f2f0 Mon Sep 17 00:00:00 2001
+From: nixos-nx809j <nixos-nx809j@users.noreply.github.com>
+Date: Thu, 17 Dec 2026 20:54:15 -0700
+Subject: [PATCH] drm/panel: rm692h5: restart the bootloader's panel when
+ retain is off
+
+---
+ drivers/gpu/drm/panel/panel-raydium-rm692h5.c | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/drivers/gpu/drm/panel/panel-raydium-rm692h5.c b/drivers/gpu/drm/panel/panel-raydium-rm692h5.c
+index e111f19d5..9e192e0b6 100644
+--- a/drivers/gpu/drm/panel/panel-raydium-rm692h5.c
++++ b/drivers/gpu/drm/panel/panel-raydium-rm692h5.c
+@@ -698,6 +698,13 @@ static int rm692h5_prepare(struct drm_panel *panel)
+ 
+ 	ctx->wake = ktime_get();
+ 	ctx->want = rate;
++	/*
++	 * Without retain, the bootloader's lit panel is not adopted either:
++	 * on the NX809J booted through Canoe's ABL copy a retained or adopted
++	 * panel reported display-on but stayed dark. Restart it instead.
++	 */
++	if (ctx->splash && !retain)
++		ctx->splash = false;
+ 	if (ctx->splash) {
+ 		struct drm_dsc_picture_parameter_set pps;
+ 		int ret = rm692h5_power_on(ctx);
+-- 
+2.53.0
+

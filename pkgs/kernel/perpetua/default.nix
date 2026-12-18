@@ -11,6 +11,10 @@
 #   0001  /chosen for NixOS: no keep-initrd, root=PARTLABEL=linux, and
 #         keep-bootargs for init=/nix/store/... (this flake only)
 #   0002  drm/edid: 60 Hz for the YMK EM160TP-A (../patches/0013)
+#   0003  rm692h5: with retain off (0001's bootargs), the bootloader's lit
+#         panel is restarted too. A retained or adopted panel reported
+#         display-on but stayed dark on asama (2026-12-17 test boot), as on
+#         the mainline port (panel_raydium_rm692h5.retain=0 there too).
 #
 # Outputs as ../default.nix: kernel (out: Image, dtbs/, config, System.map;
 # modules: lib/modules/<version>), kernelConfig, dtbName.
@@ -53,6 +57,7 @@ let
   patches = [
     ./0001-nx809j-nixos-chosen.patch
     ./0002-edid-em160tp-a-60hz.patch
+    ./0003-rm692h5-no-retain-restarts-splash.patch
   ]
   ++ extraPatches;
 
@@ -143,6 +148,8 @@ let
             || { echo "dtb: keep-initrd is still set"; exit 1; }
           fdtget "$dtb" /chosen/fdt-handoff keep-bootargs | grep -q 'init=/nix/store/' \
             || { echo "dtb: no keep-bootargs init="; exit 1; }
+          fdtget "$dtb" /chosen bootargs | grep -q 'panel_raydium_rm692h5.retain=0' \
+            || { echo "dtb: the panel's retained wake is not off"; exit 1; }
           fdtget "$dtb" /chosen bootargs | grep -q 'root=PARTLABEL=linux' \
             || { echo "dtb: no root= in bootargs"; exit 1; }
           # What mounting the root needs is built in, not a module.

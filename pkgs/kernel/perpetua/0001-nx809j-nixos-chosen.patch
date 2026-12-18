@@ -22,7 +22,7 @@ index 63ad708d3..142f2c626 100644
 +		 * partition itself and starts the system that the boot image's
 +		 * command line names (init=/nix/store/...).
 +		 */
-+		bootargs = "console=tty0 panic=10 loglevel=4 log_buf_len=2M mem_sleep_default=s2idle root=PARTLABEL=linux rootfstype=ext4 rootwait fbcon=font:TER16x32";
++		bootargs = "console=tty0 panic=10 loglevel=4 log_buf_len=2M mem_sleep_default=s2idle root=PARTLABEL=linux rootfstype=ext4 rootwait fbcon=font:TER16x32 panel_raydium_rm692h5.retain=0";
  		stdout-path = "serial0:115200n8";
  
  		/*
