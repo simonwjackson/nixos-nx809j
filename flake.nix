@@ -1,23 +1,29 @@
 {
-  description = "NixOS on the Nubia RedMagic 11 Pro (NX809J, SM8850), following Reixo0/nx809j-mainline";
+  description = "NixOS on the Nubia RedMagic 11 Pro (NX809J, SM8850), on linux-perpetua";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
-    # The port and its kernel follow their branches; the lock pins them and
-    # .github/workflows/bump-port.yml moves the pin.
+    # linux-perpetua, Denial's phone kernel: the default kernel
+    # (hardware.nx809j.kernel.source = "perpetua", docs/perpetua.md). It
+    # follows its newest release branch; the lock pins it and
+    # .github/workflows/bump-perpetua.yml moves the pin and the branch.
+    nx809j-perpetua = {
+      url = "github:denialwm/linux-perpetua/perpetua/v7.3";
+      flake = false;
+    };
+    # Reixo0's port and its kernel, moved by hand, together
+    # (docs/tracking.md). The port's files still serve every system: udev
+    # rules and device scripts, the sleep policy, the GNSS bridge, the
+    # iris-vaapi and hexagonrpc patches, Canoe's font patch and
+    # orange-screen skip. Its kernel serves only the legacy path
+    # (kernel.source = "nx809j-mainline").
     nx809j-port = {
       url = "github:Reixo0/nx809j-mainline";
       flake = false;
     };
     nx809j-linux = {
       url = "github:Reixo0/linux/nx809j";
-      flake = false;
-    };
-    # linux-perpetua, Denial's phone kernel (hardware.nx809j.kernel.source =
-    # "perpetua", docs/perpetua.md). The lock pins the branch.
-    nx809j-perpetua = {
-      url = "github:denialwm/linux-perpetua/perpetua/v7.3";
       flake = false;
     };
 
@@ -27,6 +33,8 @@
       url = "github:1vivy/gbl_root_canoe/ae950bb4fb296e60f12db75d872cd20c796d7f99";
       flake = false;
     };
+    # Mu-Silicium: the legacy boot and Canoe's "Linux (Mu)" fallback
+    # entry on the ESP image; a Perpetua system does not need it.
     nx809j-mu-silicium = {
       url = "github:Reixo0/mu-silicium-nx809j/a8138562ef4b4b8e9655b9e945ff708c1ab468d0";
       flake = false;

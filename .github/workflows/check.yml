@@ -1,7 +1,7 @@
 # Evaluation of every push and pull request. `nix flake check` builds only
 # the kernel's resolved .config (import from derivation) and a text file
-# naming the example system's derivation; no kernel, no system (bump-port.yml
-# says why).
+# naming the derivation of the example system and of its legacy variant;
+# no kernel, no system (bump-perpetua.yml says why).
 name: check
 
 on:

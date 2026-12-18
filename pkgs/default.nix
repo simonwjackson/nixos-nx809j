@@ -4,8 +4,8 @@
 #
 # Every file taken from the port (Reixo0/nx809j-mainline) is read from the
 # `nx809j-port` input, so a bump of the port brings its changes. `portFile`
-# fails evaluation when the port moves or drops a file, so the scheduled
-# bump (../.github/workflows/bump-port.yml) catches it.
+# fails evaluation when the port moves or drops a file, so `nix flake check`
+# after a bump of the port (../docs/tracking.md) catches it.
 { pkgs, sources }:
 let
   inherit (pkgs) lib;

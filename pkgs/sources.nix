@@ -1,6 +1,6 @@
-# The public sources, all flake inputs (../flake.nix). The port and its
-# kernel follow their branches; ../.github/workflows/bump-port.yml moves
-# their lock. The phone's own files (firmware, uefi_a, ABL, vbmeta, gpt.txt)
+# The public sources, all flake inputs (../flake.nix). linux-perpetua
+# follows its newest release branch (../.github/workflows/bump-perpetua.yml);
+# the port and its kernel move by hand (../docs/tracking.md). The phone's own files (firmware, uefi_a, ABL, vbmeta, gpt.txt)
 # are never here: they enter the store by hash (requireFile).
 #
 # Exception to "sources are flake inputs": Mu-Silicium itself
@@ -23,15 +23,19 @@ let
     };
 in
 {
-  # Reixo0/nx809j-mainline: device files, config fragment, uefi/ scripts.
-  port = inputs.nx809j-port;
-  # Reixo0/linux branch nx809j: linux-next with the port's patches/.
-  linux = inputs.nx809j-linux;
-  # denialwm/linux-perpetua branch perpetua/v7.3 (docs/perpetua.md).
+  # denialwm/linux-perpetua branch perpetua/v7.3: the default kernel
+  # (docs/perpetua.md).
   perpetua = inputs.nx809j-perpetua;
+  # Reixo0/nx809j-mainline: device files and scripts, Canoe's patches; the
+  # legacy kernel's config fragment.
+  port = inputs.nx809j-port;
+  # Reixo0/linux branch nx809j: linux-next with the port's patches/. Legacy
+  # path only (kernel.source = "nx809j-mainline").
+  linux = inputs.nx809j-linux;
   # Canoe boot manager (CANOE-BDS 7.0.11), its ABL patcher and canoe-image.
   canoe = inputs.nx809j-canoe;
   # The Mu-Silicium device port: nx809jPkg, driver extraction, esp-dispatch.
+  # The legacy boot and the ESP's Mu fallback entry.
   muNx809j = inputs.nx809j-mu-silicium;
   # The AudioReach topology m4 library.
   audioreach = inputs.nx809j-audioreach;
