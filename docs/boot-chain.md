@@ -3,6 +3,17 @@
 NixOS boots next to Android. Canoe's boot manager starts first and offers
 both; Linux is the default (`hardware.nx809j.bootChain.defaultEntry`).
 
+> [!NOTE]
+> The default boot is `bootChain.via = "perpetua-abl"`: Canoe's `linux-abl`
+> entry starts a copy of the phone's ABL, which boots linux-perpetua from
+> `recovery_a` ([perpetua.md](perpetua.md)). The sections marked
+> **legacy** describe the boot of the port's kernel
+> (`kernel.source = "nx809j-mainline"`, `via = "mu"` or `"abl"`), which
+> stays selectable. Canoe, the `esp` partition, slot a and the way back to
+> Android are the same for both.
+
+## The Mu boot (legacy)
+
 ```
 power on -> XBL -> ABL (abl_a, the official ABL, unlocked)
   -> efisp: Canoe BDS-esp.efi
@@ -49,7 +60,11 @@ with the patch.
 Without an `esp` partition, Canoe opens its menu with **Super Fastboot**
 selected; nothing boots by itself. That is a safe state.
 
-## How NixOS updates the ESP
+## How NixOS updates the ESP (legacy)
+
+With `via = "perpetua-abl"` the hook does not write the ESP's kernel or
+entry: they keep the last legacy system, Canoe's **Linux (Mu)** fallback
+([perpetua.md](perpetua.md#what-a-switch-writes)). On the legacy path:
 
 `boot.loader.external` runs `nx809j-esp-install` on `switch-to-configuration
 boot|switch`. It writes only `<host>/{Image,initrd,kaanapali-nubia-nx809j.dtb}`,
@@ -80,7 +95,10 @@ Not supported: the port's "Linux only" install (Mu-Silicium in `boot_a`,
 Linux on `userdata`). The one-shot reboot to Linux or Android exists only
 with the ABL boot (below).
 
-## The ABL boot
+## The ABL boot (legacy)
+
+The Perpetua boot uses the same Canoe entry and ABL copy, with Perpetua in
+`recovery_a` instead of Mu-Silicium.
 
 `hardware.nx809j.bootChain.via = "abl"` starts Linux the way the port's
 Canoe entry `linux-abl` does (Reixo0/nx809j-mainline `uefi/README.md`):

@@ -8,7 +8,8 @@ The under-display sensor is a Goodix GUM5228 (ultrasonic). Its trusted app
 
 ```nix
 hardware.nx809j = {
-  bootChain.via = "abl";
+  # The default perpetua-abl boot runs ABL; on the legacy path set
+  # bootChain.via = "abl".
   fingerprint = {
     enable = true;
     firmwareHash = "<sha256 of nx809j-goodixfp64.tar.gz>";
@@ -24,7 +25,7 @@ The trusted app checks KeyMint, and only the phone's ABL sets KeyMint up
 Mu-Silicium directly and no ABL runs for Linux; Mu-Silicium's own TzDxe
 also registers the TrustZone listeners that Linux's secure storage needs.
 `via = "abl"` boots through a copy of ABL and a Mu-Silicium without TzDxe
-([boot-chain.md](boot-chain.md#the-abl-boot)). The module refuses
+([boot-chain.md](boot-chain.md#the-abl-boot-legacy)). The module refuses
 `fingerprint.enable` without it.
 
 The `linux-abl` entry must run in Canoe mode 2 (`bootChain.ablMode`, the

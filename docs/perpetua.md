@@ -1,29 +1,32 @@
 # linux-perpetua on the NX809J
 
-This is the plan and the record for running NixOS on
+This flake runs NixOS on
 [linux-perpetua](https://github.com/denialwm/linux-perpetua), Denial's phone
-kernel, instead of Reixo0's nx809j-mainline. Perpetua lists the phone
+kernel. This page is the plan and the record of the move from Reixo0's
+nx809j-mainline, which stays as the legacy path. Perpetua lists the phone
 (`devices/nx809j/`), and Phonewave's `devices/nx809j/README.md` describes how
 Denial runs it. Calls, the fingerprint and suspend work there (Phonewave
 FEATURES.md, 2026-12-17).
 
-Status: asama's default since 2026-12-17 (Canoe default `linux-abl`). Mu and
-the mainline port stay in Canoe's menu as the manual fallback: Volume Up at
-power-on, then **Linux (Mu)**. `bootChain.armOnReboot` stays off: with
-`defaultEntry = "linux-abl"` every boot is Perpetua anyway, and with the
-default on `linux` a Perpetua boot is armed by hand, once, with
-`nx809j-canoe-once`.
+Status: the flake's default since 2026-12-18; asama's since 2026-12-17
+(Canoe default `linux-abl`). On asama, Mu and the mainline port stay in
+Canoe's menu as the manual fallback: Volume Up at power-on, then **Linux
+(Mu)**. `bootChain.armOnReboot` stays off: with `defaultEntry =
+"linux-abl"` every boot is Perpetua anyway, and with the default on `linux`
+a Perpetua boot is armed by hand, once, with `nx809j-canoe-once`.
 
 ## The options
 
 ```nix
-hardware.nx809j.kernel.source = "perpetua";       # or "nx809j-mainline" (default)
-hardware.nx809j.bootChain.via = "perpetua-abl";   # or "mu" / "abl"
+hardware.nx809j.kernel.source = "perpetua";       # the default; or "nx809j-mainline" (legacy)
+hardware.nx809j.bootChain.via = "perpetua-abl";   # follows kernel.source; legacy: "mu" / "abl"
+hardware.nx809j.bootChain.defaultEntry = "linux-abl"; # follows via
 ```
 
 `via = "perpetua-abl"` needs `kernel.source = "perpetua"`, and the other two
-ways need `"nx809j-mainline"`. The old boot chain stays in the flake
-unchanged.
+ways need `"nx809j-mainline"`. Setting only `kernel.source =
+"nx809j-mainline"` gives the legacy boot (`via = "mu"`, default entry
+`linux`). The legacy boot chain stays in the flake unchanged.
 
 ## How the phone boots Perpetua
 
@@ -35,8 +38,8 @@ fingerprint work already gave to Linux:
 
 ```
 power on -> XBL -> ABL (abl_a) -> efisp: Canoe
-  default `linux`:      Mu-Silicium -> systemd-boot -> the old kernel (fallback)
-  reboot (canoe-once):  `linux-abl` = boot.efi, the phone's ABL that loads
+  menu `linux`:         Mu-Silicium -> systemd-boot -> the old kernel (fallback)
+  default `linux-abl`:  boot.efi, the phone's ABL that loads
                         recovery_a as its boot image (Canoe mode 2)
                         -> recovery_a: Perpetua's Image, cmdline
                            init=/nix/store/<system>/init
@@ -67,7 +70,7 @@ The kernel's modules and firmware come from the NixOS system, as before
 Phonewave's boot tail is not used.
 
 What stays: Canoe in `efisp`, its `linux` entry (Mu-Silicium and systemd-boot
-on the ESP) as the power-on default, and Android on slot A. Nothing on the
+on the ESP) in the menu, and Android on slot A. Nothing on the
 phone writes `boot_a`, `init_boot_a`, `vendor_boot`, `super`, `efisp` or
 `misc` (apart from Canoe's boot-once record) for this.
 

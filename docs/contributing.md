@@ -1,10 +1,12 @@
 # Contributing
 
-- **Hardware support belongs in the port.** A kernel fix, a udev rule or a
-  device script helps more people in
+- **Hardware support belongs upstream.** A kernel fix helps more people in
+  [linux-perpetua](https://github.com/denialwm/linux-perpetua), and a
+  userland service in [Phonewave](https://github.com/denialwm/phonewave).
+  A udev rule or device script that this flake reads from
   [Reixo0/nx809j-mainline](https://github.com/Reixo0/nx809j-mainline)
-  (Fedora and NixOS both use it). This flake reads the port's files from
-  the `nx809j-port` input; send the change there, then bump.
+  (the `nx809j-port` input) goes there; then bump
+  ([tracking.md](tracking.md)).
 - **NixOS integration belongs here**: the module, packaging, the boot
   chain's Nix builds, the docs.
 - **No personal setup.** Options for the choices a phone owner makes;
