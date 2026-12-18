@@ -7,8 +7,10 @@ kernel, instead of Reixo0's nx809j-mainline. Perpetua lists the phone
 Denial runs it. Calls, the fingerprint and suspend work there (Phonewave
 FEATURES.md, 2026-12-17).
 
-Status: **plan**, branch `perpetua`. Nothing here is on `main` until the phone
-boots it.
+Status: **testing**, branch `perpetua`. Nothing here is on `main` until the
+phone passes the checks below. Perpetua boots only when armed by hand, once:
+`bootChain.armOnReboot` is off for `perpetua-abl`, so a reboot returns to
+Canoe's default (Mu), and `nx809j-canoe-once` arms the next boot only.
 
 ## The options
 
@@ -142,6 +144,26 @@ Phonewave's call path: dmail (already the modem stack here), callaudio in
 the user session, the voice profile above, the `Voice Call` UCM verb of
 Phonewave's `kaanapali/Nubia-NX809J` profile, and the fastrpc audio-domain
 listener that serves Fluence from the DSP partition.
+
+## Test boots
+
+| Date | Result |
+| --- | --- |
+| 2026-12-17 17:05 | Boots in about 1 s of kernel time: display, touch, modem and mobile data, ADSP, CDSP, sound card, sensors. Not working: Wi-Fi (ath12k stops without `qdss.cfg`), Bluetooth (asks for the WCN7860 `gngbtfw20.mbn`), the power key (3 presses of many reached the kernel), screencopy (grim hangs). The GMU failed its first start on linux-firmware's 5.3.23. Fixed since: `qdss.cfg`, the gng Bluetooth files and the stock GMU 5.3.39 (firmware tarball of 2026-12-17). Open: the power key, screencopy. |
+
+A reload of `ath12k` on that boot oopsed in mhi/qrtr. After that every
+QRTR client (dmail, steinerd, rmtfs, tqftpserv) stayed in the kernel, and
+the next shutdown took 7 minutes. Do not unload ath12k on this kernel.
+
+Every reboot of the 17:05 test came back to Perpetua, because
+`nx809j-canoe-once` armed `linux-abl` on each reboot. It no longer does
+(`armOnReboot`).
+
+## Before Canoe's default moves to Perpetua
+
+The power key wakes the phone with the screen off, Denial starts, grim
+captures, Wi-Fi and Bluetooth work, an incoming and an outgoing call carry
+speech both ways, and the phone sleeps and wakes for an hour.
 
 ## Order of work
 
