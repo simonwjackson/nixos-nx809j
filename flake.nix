@@ -129,19 +129,19 @@
       ];
       forSystems = f: lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
 
-      # The kernel as the module builds it by default: cross-compiled on
-      # x86_64 for the phone.
-      crossKernel = import ./pkgs/kernel {
-        cross = import nixpkgs {
-          localSystem = "x86_64-linux";
-          crossSystem = "aarch64-linux";
-        };
-        inherit sources;
+      # The kernel as the module builds it by default: linux-perpetua,
+      # cross-compiled on x86_64 for the phone. The legacy path's kernel,
+      # Reixo0's nx809j-mainline, is `kernel-mainline`.
+      cross = import nixpkgs {
+        localSystem = "x86_64-linux";
+        crossSystem = "aarch64-linux";
       };
-      nativeKernel = import ./pkgs/kernel {
+      crossKernel = import ./pkgs/kernel/perpetua { inherit cross sources; };
+      nativeKernel = import ./pkgs/kernel/perpetua {
         cross = nixpkgs.legacyPackages.aarch64-linux;
         inherit sources;
       };
+      mainlineKernel = import ./pkgs/kernel { inherit cross sources; };
 
       # Tools that run on the PC: they read the phone's dumps and add them
       # to the store. None of them touches a phone.
@@ -175,6 +175,9 @@
         // {
           kernel = crossKernel.kernel;
           kernel-config = crossKernel.kernelConfig;
+          # Legacy (kernel.source = "nx809j-mainline").
+          kernel-mainline = mainlineKernel.kernel;
+          kernel-mainline-config = mainlineKernel.kernelConfig;
           # npud's frame-generation weights (docs/npu.md has each system's hash).
           npud-fg-weights = (import ./pkgs/build.nix { inherit pkgs sources; }).npudFgWeights;
         }
@@ -235,11 +238,24 @@
 
       # Evaluation only: CI cannot build an aarch64 kernel or the phone's
       # firmware (it is not public).
-      checks = forSystems (pkgs: {
-        example-evaluates = pkgs.writeText "nx809j-example-drv" (
-          builtins.unsafeDiscardStringContext self.nixosConfigurations.example.config.system.build.toplevel.drvPath
-        );
-      });
+      checks = forSystems (
+        pkgs:
+        let
+          drvOf =
+            name: system:
+            pkgs.writeText name (
+              builtins.unsafeDiscardStringContext system.config.system.build.toplevel.drvPath
+            );
+          # The legacy path: Reixo0's kernel through Mu-Silicium.
+          legacy = self.nixosConfigurations.example.extendModules {
+            modules = [ { hardware.nx809j.kernel.source = "nx809j-mainline"; } ];
+          };
+        in
+        {
+          example-evaluates = drvOf "nx809j-example-drv" self.nixosConfigurations.example;
+          example-legacy-evaluates = drvOf "nx809j-example-legacy-drv" legacy;
+        }
+      );
 
       formatter = forSystems (pkgs: pkgs.nixfmt);
     };

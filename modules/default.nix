@@ -42,8 +42,9 @@ let
         crossSystem = hostSystem;
       };
 
-  # The kernel tree: Reixo0's nx809j-mainline (../pkgs/kernel) or
-  # linux-perpetua (../pkgs/kernel/perpetua, docs/perpetua.md).
+  # The kernel tree: linux-perpetua (../pkgs/kernel/perpetua,
+  # docs/perpetua.md), or on the legacy path Reixo0's nx809j-mainline
+  # (../pkgs/kernel).
   kernelParts =
     import (if cfg.kernel.source == "perpetua" then ../pkgs/kernel/perpetua else ../pkgs/kernel)
       {
@@ -123,13 +124,17 @@ in
           "nx809j-mainline"
           "perpetua"
         ];
-        default = "nx809j-mainline";
+        default = "perpetua";
         description = ''
-          The kernel tree. "nx809j-mainline": Reixo0/linux `nx809j` with this
-          flake's patches, booted through Mu-Silicium (bootChain.via "mu" or
-          "abl"). "perpetua": denialwm/linux-perpetua, Denial's phone
-          kernel, booted from recovery_a through ABL without an initrd
-          (bootChain.via = "perpetua-abl", docs/perpetua.md).
+          The kernel tree. "perpetua", the default: denialwm/linux-perpetua,
+          Denial's phone kernel, booted from recovery_a through the phone's
+          ABL without an initrd (bootChain.via = "perpetua-abl",
+          docs/perpetua.md). "nx809j-mainline", the legacy path:
+          Reixo0/linux `nx809j` with this flake's patches, booted through
+          Mu-Silicium (bootChain.via "mu" or "abl", docs/boot-chain.md).
+          The defaults that depend on the kernel (the boot chain, sleep,
+          audio, firmware names, the fingerprint node, the watchdog) follow
+          this option.
         '';
       };
       package = mkOption {
@@ -176,14 +181,16 @@ in
           "abl"
           "perpetua-abl"
         ];
-        default = "mu";
+        default = if perpetua then "perpetua-abl" else "mu";
+        defaultText = lib.literalExpression ''if kernel.source == "perpetua" then "perpetua-abl" else "mu"'';
         description = ''
-          How Canoe starts Linux (docs/boot-chain.md). "perpetua-abl"
-          (with kernel.source = "perpetua", docs/perpetua.md): Canoe's
+          How Canoe starts Linux (docs/boot-chain.md). "perpetua-abl", the
+          default (with kernel.source = "perpetua", docs/perpetua.md): Canoe's
           `linux-abl` entry starts the ABL copy, which boots Perpetua from
           recovery_a; the kernel mounts the root itself and NixOS runs
           without an initrd. The ESP's systemd-boot entry keeps the last
-          system of the old kernel as the fallback. "mu": the ESP
+          system of the old kernel as the fallback. Legacy, with
+          kernel.source = "nx809j-mainline": "mu": the ESP
           dispatcher starts Mu-Silicium. "abl": a copy of the phone's ABL
           starts Mu-Silicium without TzDxe from recovery_a (Canoe entry
           `linux-abl`), so ABL sets KeyMint up and Linux owns the TrustZone
@@ -215,10 +222,13 @@ in
           "linux-abl"
           "android-a"
         ];
-        default = "linux";
+        default = if cfg.bootChain.via == "perpetua-abl" then "linux-abl" else "linux";
+        defaultText = lib.literalExpression ''if bootChain.via == "perpetua-abl" then "linux-abl" else "linux"'';
         description = ''
           What Canoe starts at power-on in the ESP image (Volume Up opens its
-          menu). "linux-abl" needs `via = "abl"`. On an installed phone
+          menu). "linux-abl" needs `via = "abl"` or "perpetua-abl"; it is the
+          default with "perpetua-abl", so a power-on boots Perpetua and
+          "linux" (Mu) stays in the menu. On an installed phone
           nx809j-boot-default changes it; a switch keeps the ESP's choice.
         '';
       };

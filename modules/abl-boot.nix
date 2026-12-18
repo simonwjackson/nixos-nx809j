@@ -82,9 +82,10 @@ in
     defaultText = lib.literalExpression ''bootChain.via == "abl"'';
     description = ''
       Arm Canoe's `linux-abl` entry in misc on every reboot
-      (nx809j-canoe-once.service). Off with via = "perpetua-abl" until
-      Perpetua is proven: a reboot then takes canoe.cfg's default (Mu), and
-      a Perpetua test boot is armed by hand, once, with `nx809j-canoe-once`
+      (nx809j-canoe-once.service). Off with via = "perpetua-abl": its
+      defaultEntry is `linux-abl`, so every power-on and reboot boots
+      Perpetua without the record. With defaultEntry = "linux", a Perpetua
+      boot is armed by hand, once, with `nx809j-canoe-once`
       (docs/perpetua.md).
     '';
   };
