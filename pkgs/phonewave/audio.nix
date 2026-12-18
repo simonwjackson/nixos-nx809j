@@ -83,11 +83,17 @@ rec {
     pname = "phonewave-voicegen";
     version = "0-${builtins.substring 0 7 (phonewave.rev or "phonewave")}";
     src = "${audio}/voicegen";
+    # autoreconf runs in ARGS's tree below, not in voicegen's.
     nativeBuildInputs = with buildPkgs; [
-      autoreconfHook
+      autoconf
+      automake
+      libtool
       pkg-config
       python3
     ];
+    # ARGS's ATS sources build with -include glib.h.
+    buildInputs = [ buildPkgs.glib ];
+    env.NIX_CFLAGS_COMPILE = "-I${buildPkgs.glib.dev}/include/glib-2.0 -I${buildPkgs.glib.out}/lib/glib-2.0/include";
     dontConfigure = true;
     buildPhase = ''
       runHook preBuild
