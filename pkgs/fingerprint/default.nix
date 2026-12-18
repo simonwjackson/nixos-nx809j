@@ -66,9 +66,16 @@ let
       # enrolment completed. Skip the stitch: the template stays as saved,
       # and verification stitches it itself (the comment above that call).
       # Experimental; reported to Phonewave.
+      # The -90 is QCOMTEE_MSG_ERROR_DEFUNCT: the app died in the stitch.
+      # A template saved without it never matched (3 of 3 NoMatch), so the
+      # experiment now enrols without slide mode, where the app stitches as
+      # it saves (1000/9) and asks for no 1001/24.
       substituteInPlace fp/goodix/goodix-worker-ops.c --replace-fail \
         'if (!ret && w->slide_enroll) ret = simple(w, 1001, 24);' \
-        'if (!ret && w->slide_enroll) fputs("Goodix post-enroll stitch skipped\n", stderr);'
+        'if (!ret && w->slide_enroll) fputs("Goodix post-enroll stitch skipped\n", stderr);' \
+        --replace-fail \
+        'w->slide_enroll = ((uint8_t *)full)[0x90] != 0;' \
+        'w->slide_enroll = false; if (((uint8_t *)full)[0x90]) fputs("Goodix slide enrolment offered; enrolling without it\n", stderr);'
       # The contact child takes "the one direct multitouch device" and gives
       # up when there are two: a Razer Kishi V2 on USB-C adds one, and every
       # lock-screen verify then failed ("DFP1 unavailable", 2026-12-17).
