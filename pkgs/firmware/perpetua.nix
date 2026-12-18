@@ -37,4 +37,6 @@ runCommand "nx809j-perpetua-firmware-names"
       ln -s $f $fw/ath12k/WCN7860/hw2.0/
     done
     test -e $fw/ath12k/WCN7860/hw2.0/amss.bin
+    # Perpetua's ath12k asks for qdss.cfg, and stops without it.
+    ln -s $src/ath12k/PEACH/hw2.0/qdss_trace_config.cfg $fw/ath12k/WCN7860/hw2.0/qdss.cfg
   ''

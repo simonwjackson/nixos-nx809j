@@ -100,6 +100,11 @@ stdenvNoCC.mkDerivation {
 
     # Bluetooth (Brahma) rampatch and NVM files, same names.
     cp bluetooth/image/brhbtfw20.mbn bluetooth/image/brhbtnv20.* $fw/qca/
+    # linux-perpetua's btqca asks for the WCN7860 (GNG) names; tarballs
+    # made before 2026-12-17 do not carry them.
+    if [ -e bluetooth/image/gngbtfw20.mbn ]; then
+      cp bluetooth/image/gngbtfw20.mbn bluetooth/image/gngbtnv20.* $fw/qca/
+    fi
 
     # The ADSP's voice modules for the audio PD (nx809j-audio-hexagonrpcd).
     mkdir -p $out/share/qcom/kaanapali/Nubia/NX809J-audio/dsp

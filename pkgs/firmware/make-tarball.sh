@@ -19,7 +19,8 @@
 #                      modemr.jsn, modem_pr/, modem_oem/,
 #                      peach/{amss20.bin,phy_ucode20.elf,aux_ucode20.elf,bdwlan.elf,
 #                             regdb.bin,qdss_trace_config_v2.cfg}
-#   bluetooth/image    brhbtfw20.mbn brhbtnv20.*
+#   bluetooth/image    brhbtfw20.mbn brhbtnv20.*, gngbtfw20.mbn gngbtnv20.*
+#                      (linux-perpetua drives the chip as WCN7860: gng names)
 #   soccp/image        soccp.mbn soccp_dtb.mbn
 #   dsp/adsp           every file
 #   dsp/cdsp           every file (fastrpc_shell_3, fastrpc_shell_unsigned_3, ...)
@@ -66,6 +67,8 @@ done
 
 need bluetooth/image/brhbtfw20.mbn
 (cd "$src" && find bluetooth/image -maxdepth 1 -type f -name 'brhbtnv20.*') >>"$list"
+need bluetooth/image/gngbtfw20.mbn
+(cd "$src" && find bluetooth/image -maxdepth 1 -type f -name 'gngbtnv20.*') >>"$list"
 
 need soccp/image/soccp.mbn
 need soccp/image/soccp_dtb.mbn
