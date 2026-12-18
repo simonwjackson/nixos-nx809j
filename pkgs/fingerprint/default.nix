@@ -144,14 +144,19 @@ let
       "${fp}/uff/libfprint/0003-build-uff-driver.patch"
       "${fp}/uff/libfprint/0004-allow-close-while-suspended.patch"
     ];
-    postPatch = (old.postPatch or "") + ''
-      cp ${fp}/uff/libfprint/uff.c libfprint/drivers/uff.c
-      # This kernel's driver for the sensor is goodix-tee-fp (see the top).
-      substituteInPlace libfprint/drivers/uff.c --replace-fail \
-        '.platform_driver = "tee-fp", .platform_compatible = "goodix,gum5228"' \
-        '.platform_driver = "goodix-tee-fp", .platform_compatible = "goodix,gum5228"'
-      cp ${fp}/uff/libfprint/test-uff-suspend.c tests/test-uff-suspend.c
-    '';
+    postPatch =
+      (old.postPatch or "")
+      + ''
+        cp ${fp}/uff/libfprint/uff.c libfprint/drivers/uff.c
+        cp ${fp}/uff/libfprint/test-uff-suspend.c tests/test-uff-suspend.c
+      ''
+      # The mainline port's driver for the sensor is goodix-tee-fp (see the
+      # top); Perpetua's is tee-fp, as the source says.
+      + lib.optionalString (!perpetua) ''
+        substituteInPlace libfprint/drivers/uff.c --replace-fail \
+          '.platform_driver = "tee-fp", .platform_compatible = "goodix,gum5228"' \
+          '.platform_driver = "goodix-tee-fp", .platform_compatible = "goodix,gum5228"'
+      '';
     env = (old.env or { }) // {
       NIX_CFLAGS_COMPILE = toString [
         ''-DUFF_HELPER="${lib.getExe helper}"''
