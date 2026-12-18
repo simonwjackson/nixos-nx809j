@@ -315,24 +315,41 @@ in
     ];
 
     # The boot chain, built on x86_64 from this system (docs/install.md).
-    system.build.nx809j = import ../bootchain {
-      nixpkgs = pkgs.path;
-      pkgs = buildPkgs;
-      inherit sources;
-      kernel = cfg.kernel.package;
-      inherit (kernelParts) dtbName;
-      phoneFiles = import ../bootchain/phone-files.nix {
+    system.build.nx809j =
+      lib.optionalAttrs perpetua {
+        # recovery_a for this system, as a switch writes it
+        # (../device/nx809j-perpetua-image.sh): for the first install, when no
+        # Linux runs yet to write it (docs/install.md).
+        perpetuaBoot =
+          buildPkgs.runCommand "nx809j-perpetua-boot"
+            {
+              nativeBuildInputs = [ buildPkgs.android-tools ];
+            }
+            ''
+              mkdir $out
+              bash ${../device/nx809j-perpetua-image.sh} ${config.system.build.toplevel} $out/recovery_a.img
+              echo ${config.system.build.toplevel} > $out/toplevel
+              (cd $out && sha256sum recovery_a.img > SHA256SUMS)
+            '';
+      }
+      // import ../bootchain {
+        nixpkgs = pkgs.path;
         pkgs = buildPkgs;
-        spec = lib.filterAttrs (_: v: v != null) cfg.bootChain.phoneFiles;
+        inherit sources;
+        kernel = cfg.kernel.package;
+        inherit (kernelParts) dtbName;
+        phoneFiles = import ../bootchain/phone-files.nix {
+          pkgs = buildPkgs;
+          spec = lib.filterAttrs (_: v: v != null) cfg.bootChain.phoneFiles;
+        };
+        system = {
+          inherit config;
+        };
+        inherit (cfg.bootChain) ablMode defaultEntry;
+        # Canoe's side of perpetua-abl is the ABL boot's: the same entry and
+        # ABL copy, with Perpetua in recovery_a instead of Mu.
+        via = if cfg.bootChain.via == "perpetua-abl" then "abl" else cfg.bootChain.via;
+        ablTitle = if perpetua then "Linux (Perpetua)" else "Linux (ABL)";
       };
-      system = {
-        inherit config;
-      };
-      inherit (cfg.bootChain) ablMode defaultEntry;
-      # Canoe's side of perpetua-abl is the ABL boot's: the same entry and
-      # ABL copy, with Perpetua in recovery_a instead of Mu.
-      via = if cfg.bootChain.via == "perpetua-abl" then "abl" else cfg.bootChain.via;
-      ablTitle = if perpetua then "Linux (Perpetua)" else "Linux (ABL)";
-    };
   };
 }
