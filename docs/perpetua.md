@@ -7,10 +7,12 @@ kernel, instead of Reixo0's nx809j-mainline. Perpetua lists the phone
 Denial runs it. Calls, the fingerprint and suspend work there (Phonewave
 FEATURES.md, 2026-12-17).
 
-Status: **testing**, branch `perpetua`. Nothing here is on `main` until the
-phone passes the checks below. Perpetua boots only when armed by hand, once:
-`bootChain.armOnReboot` is off for `perpetua-abl`, so a reboot returns to
-Canoe's default (Mu), and `nx809j-canoe-once` arms the next boot only.
+Status: asama's default since 2026-12-17 (Canoe default `linux-abl`). Mu and
+the mainline port stay in Canoe's menu as the manual fallback: Volume Up at
+power-on, then **Linux (Mu)**. `bootChain.armOnReboot` stays off: with
+`defaultEntry = "linux-abl"` every boot is Perpetua anyway, and with the
+default on `linux` a Perpetua boot is armed by hand, once, with
+`nx809j-canoe-once`.
 
 ## The options
 
@@ -149,6 +151,7 @@ listener that serves Fluence from the DSP partition.
 
 | Date | Result |
 | --- | --- |
+| 2026-12-17 20:41 | Wi-Fi, Bluetooth, GMU 5.3.39, mobile data, VoLTE registration, GPS fix, Denial without the logind abort. The power key reaches the kernel and Denial on every press, but the panel stayed dark after a "retained" wake (also at boot, where the driver adopts ABL's lit panel). With `retain` off the panel restarts on each wake and lights (0.35 s to the first frame); 0001 and 0003 make that the default. grim works while the screen is on and waits while it is off. An incoming call reached dmail (rings, ends); no Calls app yet. |
 | 2026-12-17 17:05 | Boots in about 1 s of kernel time: display, touch, modem and mobile data, ADSP, CDSP, sound card, sensors. Not working: Wi-Fi (ath12k stops without `qdss.cfg`), Bluetooth (asks for the WCN7860 `gngbtfw20.mbn`), the power key (3 presses of many reached the kernel), screencopy (grim hangs). The GMU failed its first start on linux-firmware's 5.3.23. Fixed since: `qdss.cfg`, the gng Bluetooth files and the stock GMU 5.3.39 (firmware tarball of 2026-12-17). Open: the power key, screencopy. |
 
 A reload of `ath12k` on that boot oopsed in mhi/qrtr. After that every
