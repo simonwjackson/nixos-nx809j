@@ -8,13 +8,15 @@
     # (hardware.nx809j.kernel.source = "perpetua", docs/perpetua.md),
     # through recompithecus/perpetuum, its integration fork: Perpetua's
     # newest release branch plus the fixes that wait upstream there
-    # (today local/dpu-gamma-lut, mainline 3389406e6a03: the sm8750 DSPPs'
-    # GC block, without which the CRTCs offer no GAMMA_LUT). The fork's
-    # hub rebuilds `integration` and tags each build integration/<date>-<sha>;
+    # (today pr/dpu-gamma-lut, mainline 3389406e6a03: the sm8750 DSPPs' GC
+    # block, without which the CRTCs offer no GAMMA_LUT, denialwm#199;
+    # pr/vadc-gen4-therm-clamp, #210; pr/nx809j-case-thermal, the board
+    # thermistors and the heat policy pkgs/kernel/perpetua checks, #211).
+    # The fork's hub rebuilds `integration` and tags each build integration/<date>-<sha>;
     # this input pins such a tag, and .github/workflows/bump-perpetua.yml
     # moves it to the newest one.
     nx809j-perpetua = {
-      url = "github:recompithecus/perpetuum/integration/2026-12-19-4b024488786e";
+      url = "github:recompithecus/perpetuum/integration/2026-12-19-2c3febf62a8b";
       flake = false;
     };
     # Reixo0's port and its kernel, moved by hand, together
