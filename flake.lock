@@ -225,17 +225,17 @@
     "nx809j-perpetua": {
       "flake": false,
       "locked": {
-        "lastModified": 1797505698,
-        "narHash": "sha256-FjFyES2fle2j/mP94g71hJW5kerrIRSirlpTL/2vX24=",
-        "owner": "denialwm",
-        "repo": "linux-perpetua",
-        "rev": "3f760a0959937f11f4a8e52587633eee51fa2f71",
+        "lastModified": 1797651338,
+        "narHash": "sha256-ubdyGHAps/7R7h8hapxuEtdi6XmPmT4yWFm03qnKLH0=",
+        "owner": "recompithecus",
+        "repo": "perpetuum",
+        "rev": "4b024488786ebbf8c8792bc1b58141ea0a2656f6",
         "type": "github"
       },
       "original": {
-        "owner": "denialwm",
-        "ref": "perpetua/v7.3",
-        "repo": "linux-perpetua",
+        "owner": "recompithecus",
+        "ref": "integration/2026-12-19-4b024488786e",
+        "repo": "perpetuum",
         "type": "github"
       }
     },

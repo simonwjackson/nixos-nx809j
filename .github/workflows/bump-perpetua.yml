@@ -1,18 +1,23 @@
-# Moves the pin of linux-perpetua (the default kernel) to the head of its
-# newest release branch and opens a pull request.
+# Moves the pin of linux-perpetua (the default kernel) to the newest build of
+# its integration fork and opens a pull request.
 #
-# Perpetua's release branches are `perpetua/vX.Y` (perpetua/v7.3 today).
-# When a newer one exists, the job also points the `nx809j-perpetua` input at
-# it; the pull request says so, because this flake's kernel patches
-# (pkgs/kernel/perpetua) may need work.
+# The kernel input is recompithecus/perpetuum, an integration fork of
+# denialwm/linux-perpetua (docs/tracking.md). The fork's hub rebuilds its
+# `integration` branch from Perpetua's release branch (`meta/upstream-base`,
+# perpetua/v7.3 today) and the fork's `local/*` and `pr/*` branches, and tags
+# each build `integration/<date>-<sha>`. This job pins the tag that points
+# at the head of `integration`. It also reports Perpetua's newest release
+# branch: when that is newer than the one the fork tracks, move the fork's
+# `meta/upstream-base` first.
 #
 # The job only evaluates. GitHub's runners cannot build an aarch64 kernel
 # cheaply (it takes about an hour on a fast x86_64 machine, and longer on a
 # runner), and the system needs the phone's own firmware, which is never
 # public. Evaluation still builds one small thing: each kernel's resolved
 # .config (import from derivation), so an upstream config change that this
-# flake's fragments contradict fails here. Whether the patches still apply
-# and the kernel still builds is checked by a person before merging:
+# flake's fragments contradict fails here. Whether the kernel still builds
+# and this flake's patches still apply is checked by a person before
+# merging:
 #   nix build .#kernel
 #
 # The Reixo0 port (`nx809j-port`) and its kernel (`nx809j-linux`) are not
@@ -34,21 +39,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: DeterminateSystems/nix-installer-action@v16
-      - name: Follow the newest release branch
-        id: branch
+      - name: Follow the newest integration tag
+        id: tag
         run: |
-          repo=https://github.com/denialwm/linux-perpetua
-          newest=$(git ls-remote --heads "$repo" 'perpetua/v*' |
-            sed 's|.*refs/heads/||' | sort -V | tail -1)
-          current=$(sed -n 's|.*url = "github:denialwm/linux-perpetua/\(perpetua/v[^"]*\)";|\1|p' flake.nix)
-          [ -n "$newest" ] && [ -n "$current" ] || { echo "no perpetua/v* branch found"; exit 1; }
+          fork=https://github.com/recompithecus/perpetuum
+          refs=$(git ls-remote "$fork" refs/heads/integration 'refs/tags/integration/*')
+          head=$(printf '%s\n' "$refs" | awk '$2 == "refs/heads/integration" { print $1 }')
+          [ -n "$head" ] || { echo "the fork has no integration branch"; exit 1; }
+          # The tag of the integration head (peeled if annotated); the newest
+          # by name when several point there.
+          newest=$(printf '%s\n' "$refs" | awk -v h="$head" '$1 == h && $2 ~ /^refs\/tags\// { print $2 }' |
+            sed 's|^refs/tags/||; s|\^{}$||' | sort -u | sort -V | tail -1)
+          [ -n "$newest" ] || { echo "no integration/* tag points at integration ($head): has the hub tagged its last build?"; exit 1; }
+          current=$(sed -n 's|.*url = "github:recompithecus/perpetuum/\(integration/[^"]*\)";|\1|p' flake.nix)
+          [ -n "$current" ] || { echo "flake.nix does not pin a recompithecus/perpetuum integration tag"; exit 1; }
           if [ "$newest" != "$current" ]; then
-            sed -i "s|github:denialwm/linux-perpetua/$current\"|github:denialwm/linux-perpetua/$newest\"|" flake.nix
-            grep -q "github:denialwm/linux-perpetua/$newest\"" flake.nix
+            sed -i "s|github:recompithecus/perpetuum/$current\"|github:recompithecus/perpetuum/$newest\"|" flake.nix
+            grep -q "github:recompithecus/perpetuum/$newest\"" flake.nix
           fi
+          upstream=$(git ls-remote --heads https://github.com/denialwm/linux-perpetua 'perpetua/v*' |
+            sed 's|.*refs/heads/||' | sort -V | tail -1)
           {
             echo "current=$current"
             echo "newest=$newest"
+            echo "upstream=$upstream"
           } >> "$GITHUB_OUTPUT"
       - name: Update the Perpetua input
         run: nix flake update nx809j-perpetua
@@ -56,7 +70,6 @@ jobs:
         run: .github/prefetch-inputs.sh
       - name: Evaluate
         run: |
-          nix flake check|
           nix flake check --show-trace
           nix eval --raw .#nixosConfigurations.example.config.system.build.toplevel.drvPath
       - name: Describe the change
@@ -68,13 +81,17 @@ jobs:
         with:
           branch: bump-perpetua
           delete-branch: true
-          commit-message: "flake.lock: bump linux-perpetua (${{ steps.branch.outputs.newest }}, ${{ steps.describe.outputs.rev }})"
-          title: "Bump linux-perpetua to ${{ steps.branch.outputs.newest }} ${{ steps.describe.outputs.rev }}"
+          commit-message: "flake: linux-perpetua to ${{ steps.tag.outputs.newest }} (recompithecus/perpetuum)"
+          title: "Bump linux-perpetua to ${{ steps.tag.outputs.newest }}"
           body: |
-            Scheduled bump of `nx809j-perpetua` (denialwm/linux-perpetua).
-            Branch before: `${{ steps.branch.outputs.current }}`, now:
-            `${{ steps.branch.outputs.newest }}`. When they differ, this is a
-            new Perpetua release branch: check each patch in
+            Scheduled bump of `nx809j-perpetua` (recompithecus/perpetuum, the
+            integration fork of denialwm/linux-perpetua). Tag before:
+            `${{ steps.tag.outputs.current }}`, now:
+            `${{ steps.tag.outputs.newest }}` (`${{ steps.describe.outputs.rev }}`).
+
+            Perpetua's newest release branch: `${{ steps.tag.outputs.upstream }}`.
+            When it is newer than the branch the fork's `meta/upstream-base`
+            tracks, move the fork first; then check each patch in
             `pkgs/kernel/perpetua/` and docs/perpetua.md's kernel version.
 
             CI evaluated the flake, the example system and the legacy

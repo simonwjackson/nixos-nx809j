@@ -1,5 +1,6 @@
 # The public sources, all flake inputs (../flake.nix). linux-perpetua
-# follows its newest release branch (../.github/workflows/bump-perpetua.yml);
+# follows the newest integration tag of its fork recompithecus/perpetuum
+# (../.github/workflows/bump-perpetua.yml);
 # the port and its kernel move by hand (../docs/tracking.md). The phone's own files (firmware, uefi_a, ABL, vbmeta, gpt.txt)
 # are never here: they enter the store by hash (requireFile).
 #
@@ -23,7 +24,8 @@ let
     };
 in
 {
-  # denialwm/linux-perpetua branch perpetua/v7.3: the default kernel
+  # denialwm/linux-perpetua perpetua/v7.3 with the fixes that wait upstream,
+  # as recompithecus/perpetuum's integration tag: the default kernel
   # (docs/perpetua.md).
   perpetua = inputs.nx809j-perpetua;
   # Reixo0/nx809j-mainline: device files and scripts, Canoe's patches; the

@@ -5,11 +5,16 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
     # linux-perpetua, Denial's phone kernel: the default kernel
-    # (hardware.nx809j.kernel.source = "perpetua", docs/perpetua.md). It
-    # follows its newest release branch; the lock pins it and
-    # .github/workflows/bump-perpetua.yml moves the pin and the branch.
+    # (hardware.nx809j.kernel.source = "perpetua", docs/perpetua.md),
+    # through recompithecus/perpetuum, its integration fork: Perpetua's
+    # newest release branch plus the fixes that wait upstream there
+    # (today local/dpu-gamma-lut, mainline 3389406e6a03: the sm8750 DSPPs'
+    # GC block, without which the CRTCs offer no GAMMA_LUT). The fork's
+    # hub rebuilds `integration` and tags each build integration/<date>-<sha>;
+    # this input pins such a tag, and .github/workflows/bump-perpetua.yml
+    # moves it to the newest one.
     nx809j-perpetua = {
-      url = "github:denialwm/linux-perpetua/perpetua/v7.3";
+      url = "github:recompithecus/perpetuum/integration/2026-12-19-4b024488786e";
       flake = false;
     };
     # Reixo0's port and its kernel, moved by hand, together

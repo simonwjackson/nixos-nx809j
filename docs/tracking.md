@@ -9,7 +9,7 @@ port"), and keeps the port's kernel as the legacy path
 
 | Input | Follows | Moved by |
 | --- | --- | --- |
-| `nx809j-perpetua` | denialwm/linux-perpetua, the newest `perpetua/vX.Y` branch (`perpetua/v7.3` today) | the weekly bump |
+| `nx809j-perpetua` | recompithecus/perpetuum, the newest `integration/*` tag: denialwm/linux-perpetua `perpetua/v7.3` plus the fixes that wait upstream | the weekly bump |
 | `nx809j-port` | Reixo0/nx809j-mainline, default branch | by hand, with `nx809j-linux` |
 | `nx809j-linux` | Reixo0/linux, branch `nx809j` (linux-next + the port's patches); legacy path only | by hand, with `nx809j-port` |
 | `nixpkgs` | `nixos-unstable` | by hand |
@@ -17,13 +17,20 @@ port"), and keeps the port's kernel as the legacy path
 
 ## The weekly bump
 
+The kernel comes from recompithecus/perpetuum, an integration fork of
+linux-perpetua. Its hub rebuilds the `integration` branch from Perpetua's
+release branch (`meta/upstream-base`) and the fork's `local/*` and `pr/*`
+branches, and tags each build `integration/<date>-<sha>`. A fix that waits
+upstream lives there as a branch, not as a patch file here. Today that is
+`local/dpu-gamma-lut` (mainline 3389406e6a03, the sm8750 DSPPs' GC block,
+so the CRTCs offer `GAMMA_LUT`).
+
 `.github/workflows/bump-perpetua.yml` runs every Monday (and by hand). It
-looks for Perpetua's newest release branch (`perpetua/v*`, highest version)
-and points `nx809j-perpetua` at it when it is newer than the one in
-`flake.nix`. Then it runs `nix flake update nx809j-perpetua`, evaluates the
+looks for the fork's newest `integration/*` tag and points `nx809j-perpetua`
+at it when it differs from the one in `flake.nix`. Then it evaluates the
 flake, the example system and its legacy variant, and opens a pull request.
-The pull request says when the branch changed: a new release branch can
-need work on the patches below.
+When Perpetua starts a new release branch, move the fork's
+`meta/upstream-base` first; the patches below can need work then.
 
 **It only evaluates.** GitHub's runners cannot build an aarch64 kernel
 cheaply (about an hour on a fast x86_64 machine), and the system needs the
