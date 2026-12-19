@@ -100,6 +100,7 @@ in
     ./abl-boot.nix
     ./fingerprint.nix
     ./perpetua-audio.nix
+    ./fan-mode.nix
   ];
 
   options.hardware.nx809j = {

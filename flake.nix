@@ -267,6 +267,22 @@
         {
           example-evaluates = drvOf "nx809j-example-drv" self.nixosConfigurations.example;
           example-legacy-evaluates = drvOf "nx809j-example-legacy-drv" legacy;
+          # nx809j-fan-mode: the trips it writes, and its bus contract.
+          fan-mode =
+            pkgs.runCommand "nx809j-fan-mode-test"
+              {
+                nativeBuildInputs = [
+                  pkgs.dbus
+                  (pkgs.python3.withPackages (ps: [ ps.dbus-fast ]))
+                ];
+              }
+              ''
+                cp ${./device/nx809j-fan-mode.py} nx809j-fan-mode.py
+                cp ${./device/nx809j-fan-mode-test.py} nx809j-fan-mode-test.py
+                dbus-run-session --config-file=${pkgs.dbus}/share/dbus-1/session.conf -- \
+                  python3 nx809j-fan-mode-test.py ${./pkgs/kernel/perpetua/heat-policy.json}
+                touch $out
+              '';
         }
       );
 
