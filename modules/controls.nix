@@ -1,5 +1,7 @@
 # The game-mode slider, the shoulder triggers as one gamepad, and the RGB
-# lights and torch: the port's scripts and udev rules, unchanged.
+# lights and torch: the port's scripts and udev rules. The slider's script is
+# this flake's copy (../device/nx809j-slider.py): it finds a slider it can
+# only read, and it can flip the fan mode (./fan-mode.nix).
 {
   config,
   lib,
@@ -20,6 +22,21 @@ let
   '';
 in
 {
+  options.hardware.nx809j.slider.action = lib.mkOption {
+    type = lib.types.enum [
+      "flashlight"
+      "camera"
+      "silent-mode"
+      "none"
+    ];
+    default = "flashlight";
+    description = ''
+      What the game-mode slider does while the user has no
+      ~/.config/denial/slider.json. "silent-mode" inverts the fan mode at
+      every move (hardware.nx809j.fanMode).
+    '';
+  };
+
   config = lib.mkIf cfg.enable {
     # The video group may drive the LEDs and the torch.
     services.udev.packages = [ rules ];
@@ -45,7 +62,12 @@ in
       partOf = [ "graphical-session.target" ];
       unitConfig.ConditionUser = lib.mkDefault "!@system";
       serviceConfig = {
-        ExecStart = "${python}/bin/python3 ${p.portRootfs "usr/bin/nx809j-slider"}";
+        ExecStart = "${python}/bin/python3 ${../device/nx809j-slider.py}";
+        Environment = [
+          "NX809J_SLIDER_ACTION=${cfg.slider.action}"
+          # busctl, for the silent-mode action.
+          "PATH=${lib.makeBinPath [ pkgs.systemd ]}"
+        ];
         Restart = "on-failure";
         RestartSec = 2;
       };

@@ -4,11 +4,15 @@
 The slider is a switch in gpio-keys (SW_PEN_INSERTED, on while slid on).
 ~/.config/denial/slider.json picks what it does, read at every move:
 
-  {"action": "flashlight" | "camera" | "app" | "none", "app": "<desktop id>",
-   "strength": 0.05-1}
+  {"action": "flashlight" | "camera" | "app" | "silent-mode" | "none",
+   "app": "<desktop id>", "strength": 0.05-1}
+
+Without the file, the action is $NX809J_SLIDER_ACTION, else "flashlight".
 
 Slid on turns the flashlight on or opens the app; slid off turns it off or
-closes it. Native apps open from their desktop entry's Exec on Denial's
+closes it. "silent-mode" inverts the fan mode (nx809j-fan-mode) at every
+move, either way: the fan mode is the one state, and the slider flips it.
+Native apps open from their desktop entry's Exec on Denial's
 Wayland socket and close by stopping their processes; Android apps close
 through Droidloom.
 """
@@ -32,6 +36,8 @@ LEDS = Path("/sys/class/leds")
 # the same way; 0.4 (level 60) unless set.
 TORCH_MAX = 150
 DROIDLOOM = "/run/droidloom/control.sock"
+FAN_MODE = ["busctl", "--system", "call", "org.nx809j.FanMode", "/org/nx809j/FanMode",
+            "org.nx809j.FanMode", "Toggle"]
 
 
 def config():
@@ -39,7 +45,7 @@ def config():
     try:
         return json.loads((base / "denial" / "slider.json").read_text())
     except (OSError, ValueError):
-        return {"action": "flashlight"}
+        return {"action": os.environ.get("NX809J_SLIDER_ACTION", "flashlight")}
 
 
 def torch_level(strength):
@@ -156,11 +162,19 @@ def close_app(app_id):
             continue
 
 
+def toggle_fan_mode():
+    result = subprocess.run(FAN_MODE, capture_output=True, text=True)
+    if result.returncode != 0:
+        print(f"nx809j-slider: fan mode: {result.stderr.strip()}", file=sys.stderr)
+
+
 def act(on):
     settings = config()
     action = settings.get("action", "flashlight")
     if action == "flashlight":
         flashlight(on, settings.get("strength", 0.4))
+    elif action == "silent-mode":
+        toggle_fan_mode()
     elif action in ("camera", "app"):
         app_id = CAMERA if action == "camera" else settings.get("app")
         if app_id:
@@ -168,8 +182,14 @@ def act(on):
 
 
 def find_slider():
-    for path in evdev.list_devices():
-        dev = evdev.InputDevice(path)
+    # Not evdev.list_devices(): it skips nodes this user cannot write, and the
+    # slider only reads. On asama gpio-keys is read-only to the input group
+    # (korri-inputd's ACL narrows its mask to r--).
+    for path in sorted(Path("/dev/input").glob("event*")):
+        try:
+            dev = evdev.InputDevice(str(path))
+        except OSError:
+            continue
         if e.SW_PEN_INSERTED in dev.capabilities().get(e.EV_SW, []):
             return dev
         dev.close()
