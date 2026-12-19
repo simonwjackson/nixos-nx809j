@@ -19,7 +19,7 @@
     { "name": "skin-critical", "temperature": 95000, "hysteresis": 0, "type": "critical" }
   ],
   "silent": {
-    "comment": "Silent mode: fan1-fan4 off, so fan0 (level 3) is the most the case asks for; every passive step 4 C earlier. The CPU zones' 90 C fan backstop and passive trips and every critical trip stay as they are.",
+    "comment": "Silent mode: fan1-fan4 off, so fan0 (level 3) is the most the case asks for; every passive step 4 C earlier. The LLC zones' 90 C fan backstop, the CPU zones' passive trips and every critical trip stay as they are.",
     "disable": ["fan1", "fan2", "fan3", "fan4"],
     "passiveOffset": -4000
   }

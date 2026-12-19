@@ -16,7 +16,7 @@
     # this input pins such a tag, and .github/workflows/bump-perpetua.yml
     # moves it to the newest one.
     nx809j-perpetua = {
-      url = "github:recompithecus/perpetuum/integration/2026-12-19-2c3febf62a8b";
+      url = "github:recompithecus/perpetuum/integration/2026-12-19-86aaf6d01cf0";
       flake = false;
     };
     # Reixo0's port and its kernel, moved by hand, together

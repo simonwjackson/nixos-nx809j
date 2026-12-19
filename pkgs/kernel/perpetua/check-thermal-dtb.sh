@@ -2,7 +2,7 @@
 # board DTB and policy set to ./heat-policy.json. The heat policy of
 # recompithecus/perpetuum pr/nx809j-case-thermal (denialwm/linux-perpetua
 # PR): the board thermistors as zones, stock's case-temperature steps, the
-# fan by case temperature and a 90 °C fan backstop on every CPU zone. A
+# fan by case temperature and a 90 °C fan backstop on each cluster's LLC. A
 # rebase that loses or changes any of it fails the build.
 expect_fdt() {
   local type="$1" node="$2" property="$3" expected="$4" actual
@@ -87,11 +87,13 @@ while read -r name temperature hysteresis type cooling; do
 done < <(jq -r '.trips[] | [.name, .temperature, .hysteresis, .type,
   ((.cooling // {}) | to_entries | map("\(.key)=\(.value)") | join(","))] | @tsv' "$policy")
 
-# The backstop: every CPU zone runs the fan at full speed from 90 °C.
-for c in 0-0-0 0-0-1 0-1-0 0-1-1 0-2-0 0-2-1 0-3-0 0-3-1 0-4-0 0-4-1 0-5-0 0-5-1 1-0-0 1-0-1 1-1-0 1-1-1; do
-  expect_fdt u "/thermal-zones/cpu-$c-thermal/trips/fan-backstop" temperature 90000
-  expect_fdt s "/thermal-zones/cpu-$c-thermal/trips/fan-backstop" type active
-  expect_fdt x "/thermal-zones/cpu-$c-thermal/cooling-maps/fan-backstop" cooling-device "$fan 15 15"
+# The backstop: each cluster's LLC zone runs the fan at full speed from
+# 90 °C. Not the core zones: one busy thread takes a core sensor past
+# 100 °C within seconds while its LLC stays near 78 °C.
+for c in 0-0 0-1 1-0 1-1; do
+  expect_fdt u "/thermal-zones/cpullc-$c-thermal/trips/fan-backstop" temperature 90000
+  expect_fdt s "/thermal-zones/cpullc-$c-thermal/trips/fan-backstop" type active
+  expect_fdt x "/thermal-zones/cpullc-$c-thermal/cooling-maps/fan-backstop" cooling-device "$fan 15 15"
 done
 # The fan follows nothing else: the per-level maps on the prime core and the
 # GPU are gone, and no other zone maps the fan.
@@ -101,7 +103,7 @@ for zone in $(fdtget -l "$dtb" /thermal-zones); do
     case " $devices " in
       *" $fan "*)
         case "$zone/$map" in
-          skin-msm-thermal/fan[0-4] | cpu-*-thermal/fan-backstop) ;;
+          skin-msm-thermal/fan[0-4] | cpullc-*-thermal/fan-backstop) ;;
           *)
             echo "$zone/$map: maps the fan outside the policy" >&2
             exit 1

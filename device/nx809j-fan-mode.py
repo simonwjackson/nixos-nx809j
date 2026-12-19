@@ -3,8 +3,8 @@
 The kernel's heat policy (pkgs/kernel/perpetua/heat-policy.json) lives in
 the case zone's trips. Silent mode moves those trips through their writable
 temperatures: fan1-fan4 off, so fan0's quiet level is the most the case asks
-for, and every passive step earlier. Nothing else changes: the CPU zones'
-fan backstop and passive trips and every critical trip stay the kernel's.
+for, and every passive step earlier. Nothing else changes: the LLC zones'
+fan backstop, the CPU zones' passive trips and every critical trip stay the kernel's.
 
 The mode is the one state the quick-settings tile and the game slider share.
 It persists in $STATE_DIRECTORY/mode. When the service stops, the trips go
