@@ -133,6 +133,7 @@ let
         pname = "linux-perpetua-nx809j";
         nativeBuildInputs = old.nativeBuildInputs ++ [
           cross.buildPackages.dtc
+          cross.buildPackages.jq
           buildLlvm.bintools
         ];
         postInstall = old.postInstall + ''
@@ -152,6 +153,13 @@ let
             || { echo "dtb: the panel's retained wake is not off"; exit 1; }
           fdtget "$dtb" /chosen bootargs | grep -q 'root=PARTLABEL=linux' \
             || { echo "dtb: no root= in bootargs"; exit 1; }
+          # The heat policy, as ./heat-policy.json describes it.
+          policy=${./heat-policy.json}
+          source ${./check-thermal-dtb.sh}
+          grep -qx 'CONFIG_QCOM_SPMI_ADC5_GEN3=[ym]' ${kernelConfig} \
+            || { echo "config: no PMIC5 ADC for the board thermistors"; exit 1; }
+          grep -qx 'CONFIG_GENERIC_ADC_THERMAL=[ym]' ${kernelConfig} \
+            || { echo "config: no generic-adc-thermal for the board thermistors"; exit 1; }
           # What mounting the root needs is built in, not a module.
           for k in ARM64_FDT_HANDOFF SCSI_UFSHCD SCSI_UFS_QCOM BLK_DEV_SD EXT4_FS EFI_PARTITION DEVTMPFS; do
             grep -qx "CONFIG_$k=y" ${kernelConfig} || { echo "config: $k is not built in"; exit 1; }
@@ -164,6 +172,9 @@ let
         passthru = (old.passthru or { }) // {
           inherit dtbName;
           flavour = "perpetua";
+          # The case zone's trips in the built tree's order, for
+          # nx809j-fan-mode (modules/fan-mode.nix).
+          heatPolicy = ./heat-policy.json;
         };
       });
 in

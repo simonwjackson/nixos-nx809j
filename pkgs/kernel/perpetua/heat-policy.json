@@ -1,0 +1,26 @@
+{
+  "zone": "skin-msm-thermal",
+  "trips": [
+    { "name": "cpu1", "temperature": 43000, "hysteresis": 1000, "type": "passive", "cooling": { "cpu0": 4, "cpu6": 10 } },
+    { "name": "cpu2", "temperature": 45000, "hysteresis": 2000, "type": "passive", "cooling": { "cpu0": 9, "cpu6": 14 } },
+    { "name": "cpu3", "temperature": 47000, "hysteresis": 2000, "type": "passive", "cooling": { "cpu0": 11, "cpu6": 15 } },
+    { "name": "cpu4", "temperature": 49000, "hysteresis": 2000, "type": "passive", "cooling": { "cpu0": 13, "cpu6": 16 } },
+    { "name": "cpu5", "temperature": 51000, "hysteresis": 2000, "type": "passive", "cooling": { "cpu0": 16, "cpu6": 18 } },
+    { "name": "cpu6", "temperature": 53000, "hysteresis": 2000, "type": "passive", "cooling": { "cpu0": 18, "cpu6": 21 } },
+    { "name": "gpu1", "temperature": 40000, "hysteresis": 2000, "type": "passive", "cooling": { "gpu": 4 } },
+    { "name": "gpu2", "temperature": 42000, "hysteresis": 2000, "type": "passive", "cooling": { "gpu": 6 } },
+    { "name": "gpu3", "temperature": 44000, "hysteresis": 2000, "type": "passive", "cooling": { "gpu": 7 } },
+    { "name": "gpu4", "temperature": 48000, "hysteresis": 2000, "type": "passive", "cooling": { "gpu": 12 } },
+    { "name": "fan0", "temperature": 35000, "hysteresis": 2000, "type": "active", "cooling": { "fan": 3 } },
+    { "name": "fan1", "temperature": 35000, "hysteresis": 2000, "type": "active", "cooling": { "fan": 7 } },
+    { "name": "fan2", "temperature": 39000, "hysteresis": 2000, "type": "active", "cooling": { "fan": 12 } },
+    { "name": "fan3", "temperature": 42000, "hysteresis": 2000, "type": "active", "cooling": { "fan": 16 } },
+    { "name": "fan4", "temperature": 45000, "hysteresis": 2000, "type": "active", "cooling": { "fan": 21 } },
+    { "name": "skin-critical", "temperature": 95000, "hysteresis": 0, "type": "critical" }
+  ],
+  "silent": {
+    "comment": "Silent mode: fan1-fan4 off, so fan0 (level 3) is the most the case asks for; every passive step 4 C earlier. The CPU zones' 90 C fan backstop and passive trips and every critical trip stay as they are.",
+    "disable": ["fan1", "fan2", "fan3", "fan4"],
+    "passiveOffset": -4000
+  }
+}
