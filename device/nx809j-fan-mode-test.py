@@ -58,7 +58,7 @@ class ZoneTest(unittest.TestCase):
         zone.apply("silent")
         now = temps(zone_dir)
         for name in ("fan1", "fan2", "fan3", "fan4"):
-            self.assertEqual(now[name], fan_mode.TEMP_INVALID)
+            self.assertEqual(now[name], 94000)
         self.assertEqual(now["fan0"], 35000)
         self.assertEqual(now["cpu1"], 39000)
         self.assertEqual(now["gpu1"], 36000)
@@ -67,6 +67,14 @@ class ZoneTest(unittest.TestCase):
         self.assertEqual(zone.mode(), "silent")
         zone.apply("normal")
         self.assertEqual(temps(zone_dir), {t["name"]: t["temperature"] for t in POLICY["trips"]})
+
+    def test_repairs_an_older_service_s_invalid_trips(self):
+        old = [fan_mode.TEMP_INVALID if t["name"] in POLICY["silent"]["disable"] else t["temperature"] for t in POLICY["trips"]]
+        zone_dir = thermal_tree(self.root, POLICY, temps=old)
+        zone = fan_mode.Zone(POLICY, self.root)
+        self.assertIsNone(zone.mode())
+        zone.apply("silent")
+        self.assertNotIn(fan_mode.TEMP_INVALID, temps(zone_dir).values())
 
     def test_refuses_a_zone_it_does_not_know(self):
         thermal_tree(self.root, POLICY, temps=[t["temperature"] + 500 for t in POLICY["trips"]])
@@ -150,7 +158,7 @@ class BusTest(unittest.IsolatedAsyncioTestCase):
         reply = await self.call("Toggle")
         self.assertEqual(reply.body, ["silent"])
         self.assertEqual(await self.mode(), "silent")
-        self.assertEqual(temps(self.zone_dir)["fan1"], fan_mode.TEMP_INVALID)
+        self.assertEqual(temps(self.zone_dir)["fan1"], 94000)
         self.assertEqual(self.state_file.read_text(), "silent\n")
         reply = await self.call("Toggle")
         self.assertEqual(reply.body, ["normal"])

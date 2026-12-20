@@ -3,7 +3,13 @@
 The kernel's heat policy (pkgs/kernel/perpetua/heat-policy.json) lives in
 the case zone's trips. Silent mode moves those trips through their writable
 temperatures: fan1-fan4 off, so fan0's quiet level is the most the case asks
-for, and every passive step earlier. Nothing else changes: the LLC zones'
+for, and every passive step earlier.
+
+A trip is turned off by parking it 1 °C below the zone's critical trip, never
+by writing THERMAL_TEMP_INVALID. The governor skips an invalid trip, so the
+fan level that trip had asked for stays: Silent mode would not slow a fan
+that was already fast. A parked trip is valid and not reached, so the
+governor lets its level go as it would for any trip the case is below. Nothing else changes: the LLC zones'
 fan backstop, the CPU zones' passive trips and every critical trip stay the kernel's.
 
 The mode is the one state the quick-settings tile and the game slider share.
@@ -33,7 +39,11 @@ PATH = "/org/nx809j/FanMode"
 INTERFACE = "org.nx809j.FanMode"
 ACTION = "org.nx809j.fan-mode.set"
 MODES = ("normal", "silent")
+# The thermal core's "no trip". The service never writes it; it only accepts
+# it on a disabled trip, where an older version of the service left it.
 TEMP_INVALID = -274000
+# A disabled trip waits this far below the zone's lowest critical trip.
+PARK_BELOW_CRITICAL = 1000
 THERMAL = Path("/sys/class/thermal")
 
 
@@ -45,27 +55,64 @@ class PolicyError(Exception):
     pass
 
 
+def parked_temperature(policy):
+    """Where a disabled trip waits: 1 °C below the zone's lowest critical
+    trip, so above every temperature the case reaches while the kernel runs."""
+    critical = [t["temperature"] for t in policy["trips"] if t["type"] == "critical"]
+    if not critical:
+        raise PolicyError(f"{policy['zone']}: no critical trip to park disabled trips below")
+    return min(critical) - PARK_BELOW_CRITICAL
+
+
+def trip_temps(policy):
+    """Each trip of the policy as (index, trip, {mode: temperature}).
+    A pure function of the policy: what Zone writes for each mode."""
+    trips = policy["trips"]
+    silent = policy["silent"]
+    unknown = set(silent["disable"]) - {t["name"] for t in trips}
+    if unknown:
+        raise PolicyError(f"silent disables unknown trips {sorted(unknown)}")
+    parked = parked_temperature(policy)
+    targets = []
+    for index, trip in enumerate(trips):
+        normal = trip["temperature"]
+        if trip["name"] in silent["disable"]:
+            if trip["type"] == "critical":
+                raise PolicyError(f"silent cannot disable the critical trip {trip['name']}")
+            quiet = parked
+        elif trip["type"] == "passive":
+            quiet = normal + silent["passiveOffset"]
+        else:
+            quiet = normal
+        targets.append((index, trip, {"normal": normal, "silent": quiet}))
+    for index, trip, temps in targets:
+        if trip["type"] == "critical":
+            continue
+        for mode, temp in temps.items():
+            if temp <= TEMP_INVALID or temp > parked:
+                raise PolicyError(f"trip {index} ({trip['name']}): {mode} {temp} is outside ({TEMP_INVALID}, {parked}]")
+    return targets
+
+
+def trip_writes(policy, mode):
+    """{trip index: temperature} for one mode."""
+    return {index: temps[mode] for index, _, temps in trip_temps(policy)}
+
+
 class Zone:
     """The case zone's trips, by index, with their normal and silent temperatures."""
 
     def __init__(self, policy, root=THERMAL):
         self.policy = policy
         self.path = find_zone(root, policy["zone"])
-        trips = policy["trips"]
-        silent = policy["silent"]
-        unknown = set(silent["disable"]) - {t["name"] for t in trips}
-        if unknown:
-            raise PolicyError(f"silent disables unknown trips {sorted(unknown)}")
-        self.targets = []
-        for index, trip in enumerate(trips):
-            normal = trip["temperature"]
-            if trip["name"] in silent["disable"]:
-                quiet = TEMP_INVALID
-            elif trip["type"] == "passive":
-                quiet = normal + silent["passiveOffset"]
-            else:
-                quiet = normal
-            self.targets.append((index, trip, {"normal": normal, "silent": quiet}))
+        self.targets = trip_temps(policy)
+        disabled = set(policy["silent"]["disable"])
+        # The values check() accepts: a mode's, or an older service's
+        # THERMAL_TEMP_INVALID on a disabled trip, which apply() then repairs.
+        self.known = [
+            set(temps.values()) | ({TEMP_INVALID} if trip["name"] in disabled else set())
+            for _, trip, temps in self.targets
+        ]
         self.check()
 
     def _file(self, index, what):
@@ -82,8 +129,8 @@ class Zone:
             if kind != trip["type"]:
                 raise PolicyError(f"trip {index} ({trip['name']}): type {kind}, expected {trip['type']}")
             now = int(self._file(index, "temp").read_text())
-            if now not in temps.values():
-                raise PolicyError(f"trip {index} ({trip['name']}): {now}, expected one of {sorted(set(temps.values()))}")
+            if now not in self.known[index]:
+                raise PolicyError(f"trip {index} ({trip['name']}): {now}, expected one of {sorted(self.known[index])}")
 
     def mode(self):
         """The mode the trips are in now, or None when they are mixed."""

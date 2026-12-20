@@ -5,7 +5,9 @@
 # heat-policy.json, which its build checks against the built tree). Silent
 # mode moves them through their writable temperatures: fan1-fan4 off, so the
 # fan runs at most at fan0's level 3 (heard only with an ear next to the
-# phone), and every CPU and GPU step on the case 4 °C earlier. The LLC zones'
+# phone), and every CPU and GPU step on the case 4 °C earlier. "Off" parks a
+# trip 1 °C below the zone's critical trip, never THERMAL_TEMP_INVALID: the
+# governor skips an invalid trip and keeps the fan level it asked for. The LLC zones'
 # 90 °C fan backstop, the CPU zones' passive trips and every critical trip are not
 # touched, so the kernel's own protection holds in either mode. When the
 # service stops, the trips go back to the kernel's values.

@@ -281,6 +281,8 @@
               ''
                 cp ${./device/nx809j-fan-mode.py} nx809j-fan-mode.py
                 cp ${./device/nx809j-fan-mode-test.py} nx809j-fan-mode-test.py
+                cp ${./device/nx809j-fan-mode-trips-test.py} nx809j-fan-mode-trips-test.py
+                python3 nx809j-fan-mode-trips-test.py ${./pkgs/kernel/perpetua/heat-policy.json}
                 dbus-run-session --config-file=${pkgs.dbus}/share/dbus-1/session.conf -- \
                   python3 nx809j-fan-mode-test.py ${./pkgs/kernel/perpetua/heat-policy.json}
                 touch $out
