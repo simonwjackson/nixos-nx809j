@@ -68,11 +68,12 @@
       flake = false;
     };
     # npud (the NPU daemon): the integration fork recompithecus/phonewave,
-    # tag integration/2026-12-17-371ab7c74705: Phonewave main 452024e and
+    # tag integration/2026-12-21-448006cf57f2: Phonewave main 0e79345 with
     # local/npud-socket-path (npud also listens on /run/npud/socket;
-    # denialwm/phonewave#63).
+    # denialwm/phonewave#63) and local/npud-context-binary (protocol 3:
+    # prebuilt QNN context binaries, for OCR).
     nx809j-phonewave-npud = {
-      url = "github:recompithecus/phonewave/371ab7c7470550ae587459924dbfbe9b1e48bdb5";
+      url = "github:recompithecus/phonewave/448006cf57f234ce487c973eeb25360a5e1afc94";
       flake = false;
     };
     # npud's frame-generation weights (pkgs/npud-fg-weights): denial-gaming's
