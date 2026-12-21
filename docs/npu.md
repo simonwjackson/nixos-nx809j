@@ -11,6 +11,8 @@ options make it a native part of the system:
 | `npu.qnn.python` | on | Python 3 with ONNX Runtime and its QNN EP, `nx809j-npu-onnx-demo` |
 | `npu.npud.enable` | `npu.qnn.enable` | Phonewave's npud, the NPU daemon for games |
 | `npu.npud.frameGeneration.enable` | off | npud's RIFE frame generation: builds its weights with PyTorch |
+| `npu.npud.ocrModels.enable` | off | PP-OCRv6 small as context binaries for npud (OCR on the NPU), float models for the CPU; unfree |
+| `npu.npud.ocrModels.cpuFallback` | on | ONNX Runtime's `libonnxruntime.so` in the system profile, for OCR on the CPU |
 
 ```nix
 hardware.nx809j.npu = {
@@ -80,11 +82,12 @@ CPU, and reads QNN's profile to show that the HTP ran it.
 Phonewave's npud ([pkgs/phonewave/npud.nix](../pkgs/phonewave/npud.nix),
 [modules/npud.nix](../modules/npud.nix)) serves FSR 4.1.1 INT8 upscaling
 and RIFE v4.22-lite frame generation, for denial-gaming's `denial-ffx`
-layer and Gamescope. The unit is upstream's (root, groups `fastrpc` and
+layer and Gamescope, and prebuilt context binaries for other clients
+(protocol 3, OCR models below). The unit is upstream's (root, groups `fastrpc` and
 `video`, `/var/cache/npud`, `/var/lib/npud`, `/run/npud`). npud takes its
 folders and files as options (`--cache`, `--qnn`, `--fg-weights`,
-`--socket`, `--socket-group`); it reads no `NPUD_*` variables since
-Phonewave 2a2450f8. Only the client, `npud-test`, reads `NPUD_SOCKET`.
+`--socket`, `--socket-group`, `--models`); it reads no `NPUD_*` variables since
+Phonewave 2a2450f8. Only the clients, `npud-test` and `npud-ctx-test`, read `NPUD_SOCKET`.
 `npud-test WEIGHTS.bin - - 960 540 20` pings it, makes an FSR 4 session
 and times runs; FSR 4's 128 KB weights come from a game's own DLL, and any
 131072-byte file works as a test.
@@ -169,6 +172,58 @@ takes part. Its inputs:
 
 Without the option, a file made by the tool at
 `/var/lib/npud/fg_rife422_qnn.bin` also turns frame generation on.
+
+### OCR models
+
+```nix
+hardware.nx809j.npu = {
+  qnn.enable = true;
+  npud.ocrModels.enable = true;
+};
+```
+
+npud's protocol 3 runs prebuilt QNN context binaries for other clients
+(`CTX_LOAD`, `CTX_RUN`, `CTX_UNLOAD`; Phonewave branch
+`local/npud-context-binary`, `services/dsp/npud/npud-proto.h`). It loads
+them only from the directories that `--models` names. The option builds
+PP-OCRv6 small for the phone's HTP and starts npud with
+`--models .../share/npud/models`:
+
+| Model name | Input | Outputs | Quantisation |
+| --- | --- | --- | --- |
+| `ppocrv6s-det-1216x2688-a8w8` | `x` float [1,3,2688,1216] | `fetch_name_0` float [1,1,2688,1216] | a8w8, HTP optimisation mode 3 |
+| `ppocrv6s-rec-320-a16w8` | `x` float [8,3,48,320] | `idx` int64 [8,40], `conf` float [8,40] | a16w8 |
+| `ppocrv6s-rec-800-a16w8` | `x` float [4,3,48,800] | `idx`, `conf` [4,100] | a16w8 |
+| `ppocrv6s-rec-1600-a16w8` | `x` float [2,3,48,1600] | `idx`, `conf` [2,200] | a16w8 |
+
+Two packages ([pkgs/npud-ocr-models](../pkgs/npud-ocr-models)):
+
+- `ppocrv6s-onnx` (free, [onnx.nix](../pkgs/npud-ocr-models/onnx.nix)):
+  PaddlePaddle's ONNX exports from Hugging Face by revision and hash,
+  made fixed-shape (`build.py static`). In the system profile as
+  `/run/current-system/sw/share/ocr/ppocrv6s`: `det-1216x2688.onnx`,
+  `rec-{320,800,1600}.onnx` (the same names and shapes as the context
+  binaries), `det.yml` and `rec.yml` (the dictionary). With
+  `cpuFallback`, `/run/current-system/sw/lib/libonnxruntime.so` (ONNX
+  Runtime 1.27.1) runs them on the CPU.
+- `npud-ocr-models` (unfree, [default.nix](../pkgs/npud-ocr-models/default.nix)):
+  static QDQ quantisation, then ONNX Runtime's QNN EP 2.9.0 (QNN 2.53,
+  the x86_64 wheel) compiles each model offline for `soc_model` SM8850,
+  `htp_arch` 81 (`build.py qnn`). It builds on an x86_64 builder whatever
+  `buildSystem` is, in about 2 minutes. The output is made by
+  Qualcomm's compiler: never put it in a binary cache.
+
+Calibration uses public images only: Denial's ten screenshots
+(`denialwm/denial` `assets/screenshots` at `15b033b`) and twelve
+synthetic phone screens ([synth.py](../pkgs/npud-ocr-models/synth.py),
+DejaVu fonts). On asama (2026-12-21), against the float model on the
+CPU, the word agreement of 7 test images was 0.821, against 0.823 for the
+phase 1 set calibrated on personal screenshots. The build is not
+bit-reproducible: two builds of the same inputs gave different context
+binaries.
+
+`npud-ctx-test ppocrv6s-rec-320-a16w8 20` loads a model, prints its
+tensors and times 20 runs (`NPUD_SOCKET` names a filesystem socket).
 
 ## Status
 

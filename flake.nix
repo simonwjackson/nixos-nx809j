@@ -270,6 +270,17 @@
         {
           example-evaluates = drvOf "nx809j-example-drv" self.nixosConfigurations.example;
           example-legacy-evaluates = drvOf "nx809j-example-legacy-drv" legacy;
+          # The NPU with QNN, npud and its OCR models (unfree, evaluation only).
+          example-ocr-evaluates = drvOf "nx809j-example-ocr-drv" (
+            self.nixosConfigurations.example.extendModules {
+              modules = [
+                {
+                  hardware.nx809j.npu.qnn.enable = true;
+                  hardware.nx809j.npu.npud.ocrModels.enable = true;
+                }
+              ];
+            }
+          );
           # nx809j-fan-mode: the trips it writes, and its bus contract.
           fan-mode =
             pkgs.runCommand "nx809j-fan-mode-test"
