@@ -270,17 +270,22 @@
         {
           example-evaluates = drvOf "nx809j-example-drv" self.nixosConfigurations.example;
           example-legacy-evaluates = drvOf "nx809j-example-legacy-drv" legacy;
-          # The NPU with QNN, npud and its OCR models (unfree, evaluation only).
-          example-ocr-evaluates = drvOf "nx809j-example-ocr-drv" (
-            self.nixosConfigurations.example.extendModules {
-              modules = [
-                {
-                  hardware.nx809j.npu.qnn.enable = true;
-                  hardware.nx809j.npu.npud.ocrModels.enable = true;
-                }
-              ];
-            }
-          );
+          # The NPU with QNN, npud and its OCR models (unfree, evaluation
+          # only), with share/ocr linked into the system profile.
+          example-ocr-evaluates =
+            let
+              ocrSystem = self.nixosConfigurations.example.extendModules {
+                modules = [
+                  {
+                    hardware.nx809j.npu.qnn.enable = true;
+                    hardware.nx809j.npu.npud.ocrModels.enable = true;
+                  }
+                ];
+              };
+            in
+            assert nixpkgs.lib.assertMsg (builtins.elem "/share/ocr" ocrSystem.config.environment.pathsToLink)
+              "ocrModels: /share/ocr is not in environment.pathsToLink, so /run/current-system/sw/share/ocr is missing";
+            drvOf "nx809j-example-ocr-drv" ocrSystem;
           # nx809j-fan-mode: the trips it writes, and its bus contract.
           fan-mode =
             pkgs.runCommand "nx809j-fan-mode-test"

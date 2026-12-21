@@ -143,6 +143,10 @@ in
           ocr.onnxPackage
         ]
         ++ lib.optional (ocr.enable && ocr.cpuFallback) pkgs.onnxruntime;
+        # NixOS links only the listed share/ directories into
+        # /run/current-system/sw; without this, share/ocr/ppocrv6s (rec.yml
+        # for NPU clients, the float models for the CPU) is left out.
+        environment.pathsToLink = lib.optional ocr.enable "/share/ocr";
 
         systemd.services.npud = {
           description = "Hexagon NPU inference daemon";
