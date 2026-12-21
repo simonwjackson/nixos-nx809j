@@ -73,6 +73,11 @@ in
 
     systemd.services.dmail = {
       wantedBy = [ "multi-user.target" ];
+      # Restarted after the new units are loaded, not stopped before and
+      # started after: clients call dmail all the time, and a call while it
+      # was stopped started it again through bus activation (org.dmail's
+      # SystemdService) before systemd reloaded, on the old binary.
+      stopIfChanged = false;
       after = [
         "rmtfs.service"
         "tqftpserv.service"
