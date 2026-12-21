@@ -225,16 +225,16 @@
     "nx809j-perpetua": {
       "flake": false,
       "locked": {
-        "lastModified": 1797675034,
-        "narHash": "sha256-8FYa49cgaFDMnnrRCwr997uEYxhgroT7otX6HFCYAsA=",
+        "lastModified": 1797851289,
+        "narHash": "sha256-PBoPckvGffSjPcdSroPXx13XawlhywFNi08wJlW+lPM=",
         "owner": "recompithecus",
         "repo": "perpetuum",
-        "rev": "86aaf6d01cf0958128df1aae92baed101938cbc3",
+        "rev": "5a1cbc525639782afc8a615c019ea9b0e2b47b87",
         "type": "github"
       },
       "original": {
         "owner": "recompithecus",
-        "ref": "integration/2026-12-19-86aaf6d01cf0",
+        "ref": "integration/2026-12-21-5a1cbc525639",
         "repo": "perpetuum",
         "type": "github"
       }
