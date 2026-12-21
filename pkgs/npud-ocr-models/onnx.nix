@@ -3,11 +3,11 @@
 # NPU build (./default.nix). Free (Apache-2.0); no Qualcomm code takes part.
 #
 # Layout, share/ocr/ppocrv6s/:
-#   det-1216x2688.onnx   detector, input x [1,3,2688,1216], output
+#   det.onnx             detector, input x [1,3,2688,1216], output
 #                        fetch_name_0 [1,1,2688,1216] (probability map)
-#   rec-320.onnx         recognisers with argmax on the class axis:
-#   rec-800.onnx         input x [8|4|2,3,48,W], outputs idx (int64) and
-#   rec-1600.onnx        conf (float) [N, W/8]
+#   rec_320.onnx         recognisers with argmax on the class axis:
+#   rec_800.onnx         input x [8|4|2,3,48,W], outputs idx (int64) and
+#   rec_1600.onnx        conf (float) [N, W/8]
 #   det.yml, rec.yml     PaddleOCR's pre/post-processing parameters and the
 #                        recogniser's character dictionary
 # The same shapes and tensor names as npud's context binaries, so one

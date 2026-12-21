@@ -201,8 +201,8 @@ Two packages ([pkgs/npud-ocr-models](../pkgs/npud-ocr-models)):
 - `ppocrv6s-onnx` (free, [onnx.nix](../pkgs/npud-ocr-models/onnx.nix)):
   PaddlePaddle's ONNX exports from Hugging Face by revision and hash,
   made fixed-shape (`build.py static`). In the system profile as
-  `/run/current-system/sw/share/ocr/ppocrv6s`: `det-1216x2688.onnx`,
-  `rec-{320,800,1600}.onnx` (the same names and shapes as the context
+  `/run/current-system/sw/share/ocr/ppocrv6s`: `det.onnx`,
+  `rec_{320,800,1600}.onnx` (the same tensor names and shapes as the context
   binaries), `det.yml` and `rec.yml` (the dictionary). With
   `cpuFallback`, `/run/current-system/sw/lib/libonnxruntime.so` (ONNX
   Runtime 1.27.1) runs them on the CPU.

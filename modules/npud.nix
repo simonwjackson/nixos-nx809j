@@ -27,8 +27,8 @@
 # directory with --models. With `ocrModels.cpuFallback` (default on) the
 # system profile also holds ONNX Runtime's library, for clients that read
 # on the CPU when npud is busy; the float models are always there:
-#   /run/current-system/sw/share/ocr/ppocrv6s  det-1216x2688.onnx,
-#       rec-{320,800,1600}.onnx, det.yml, rec.yml (free)
+#   /run/current-system/sw/share/ocr/ppocrv6s  det.onnx,
+#       rec_{320,800,1600}.onnx, det.yml, rec.yml (free)
 #   /run/current-system/sw/lib/libonnxruntime.so
 # Needs an npud with protocol 3 (recompithecus/phonewave
 # local/npud-context-binary): an older npud stops at --models.

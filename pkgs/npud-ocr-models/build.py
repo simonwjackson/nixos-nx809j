@@ -12,7 +12,8 @@ Steps, as the phase 1 study measured them on asama (the "best" set):
   3. static QDQ: detector a8w8, recognisers a16w8 (8-bit weights);
   4. context binaries with ONNX Runtime's QNN EP (offline HTP prepare):
      graph optimisation mode 3 for the detector only.
-`static` does step 1 (DIR/det-1216x2688.onnx, DIR/rec-<W>.onnx); `qnn`
+`static` does step 1 (DIR/det.onnx, DIR/rec_<W>.onnx, the phase 1 names
+that denial-ocr's CPU entry reads); `qnn`
 does steps 2-4 and writes OUT_DIR/<name>.bin, the raw QNN context binaries
 npud's CTX_LOAD reads, and OUT_DIR/<name>.json with each graph's inputs
 and outputs.
@@ -167,7 +168,7 @@ context_binary.registered = False
 
 
 def det_name():
-    return f"det-{DET_HW[1]}x{DET_HW[0]}.onnx"
+    return "det.onnx"
 
 
 def cmd_static(a):
@@ -175,7 +176,7 @@ def cmd_static(a):
     os.makedirs(a.out, exist_ok=True)
     make_static(a.det, os.path.join(a.out, det_name()), [1, 3, *DET_HW], False)
     for w, bsz in REC_BUCKETS:
-        make_static(a.rec, os.path.join(a.out, f"rec-{w}.onnx"), [bsz, 3, P.REC_H, w], True)
+        make_static(a.rec, os.path.join(a.out, f"rec_{w}.onnx"), [bsz, 3, P.REC_H, w], True)
 
 
 def cmd_qnn(a):
@@ -191,7 +192,7 @@ def cmd_qnn(a):
     for w, bsz in REC_BUCKETS:
         rec_q = os.path.join(work, f"rec_{w}-q.onnx")
         crops = rec_t[w] or rec_t[REC_BUCKETS[0][0]]
-        quant(os.path.join(a.static, f"rec-{w}.onnx"), rec_q, rec_batches(crops, w, bsz), QuantType.QUInt16)
+        quant(os.path.join(a.static, f"rec_{w}.onnx"), rec_q, rec_batches(crops, w, bsz), QuantType.QUInt16)
         context_binary(a.qnn, rec_q, a.out, f"ppocrv6s-rec-{w}-a16w8", a.soc, a.arch, False)
     shutil.rmtree(work)
 
