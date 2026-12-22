@@ -43,11 +43,17 @@ let
   ncfg = cfg.npu.npud;
   fg = ncfg.frameGeneration;
   ocr = ncfg.ocrModels;
+  photo = ncfg.photoModels;
   # QNN's offline HTP prepare runs on x86_64 only. The models are data for
   # the phone, so they build on an x86_64 builder whatever buildSystem is.
-  ocrPkgs = import pkgs.path {
+  modelPkgs = import pkgs.path {
     localSystem = "x86_64-linux";
-    config.allowUnfreePredicate = p: lib.getName p == "npud-ocr-models";
+    config.allowUnfreePredicate =
+      p:
+      builtins.elem (lib.getName p) [
+        "npud-ocr-models"
+        "npud-photo-models"
+      ];
   };
   qnn = cfg.packages.qnn;
   sw = "/run/current-system/sw";
@@ -59,7 +65,8 @@ let
     "--socket-group fastrpc"
   ]
   ++ lib.optional fg.enable "--fg-weights ${fg.package}/share/npud/fg_rife422_qnn.bin"
-  ++ lib.optional ocr.enable "--models ${ocr.package}/share/npud/models";
+  ++ lib.optional ocr.enable "--models ${ocr.package}/share/npud/models"
+  ++ lib.optional photo.enable "--models ${photo.package}/share/npud/models";
 in
 {
   options.hardware.nx809j.npu.npud = {
@@ -81,6 +88,18 @@ in
         description = "The weights: a package with share/npud/fg_rife422_qnn.bin (DFG422Q1).";
       };
     };
+    photoModels = {
+      enable = lib.mkEnableOption ''
+        CLIP ViT-B/32 image and text encoders for photo search. QNN compiles
+        the contexts for HTP v81 on x86_64. Never upload the weights, QNN
+        outputs or system closure to a binary cache'';
+      package = lib.mkOption {
+        type = lib.types.package;
+        default = modelPkgs.callPackage ../pkgs/npud-photo-models { };
+        defaultText = lib.literalMD "CLIP ViT-B/32 for SM8850 (../pkgs/npud-photo-models)";
+        description = "QNN contexts in share/npud/models and tokenizer in share/denial-photo-search.";
+      };
+    };
     ocrModels = {
       enable = lib.mkEnableOption ''
         OCR models for npud's context-binary requests: PP-OCRv6 small text
@@ -89,13 +108,13 @@ in
         never put them in a binary cache)'';
       package = lib.mkOption {
         type = lib.types.package;
-        default = ocrPkgs.callPackage ../pkgs/npud-ocr-models { onnxModels = ocr.onnxPackage; };
+        default = modelPkgs.callPackage ../pkgs/npud-ocr-models { onnxModels = ocr.onnxPackage; };
         defaultText = lib.literalMD "PP-OCRv6 small, det a8w8 and rec a16w8, for SM8850 (../pkgs/npud-ocr-models)";
         description = "A package with share/npud/models/*.bin (npud --models).";
       };
       onnxPackage = lib.mkOption {
         type = lib.types.package;
-        default = ocrPkgs.callPackage ../pkgs/npud-ocr-models/onnx.nix { };
+        default = modelPkgs.callPackage ../pkgs/npud-ocr-models/onnx.nix { };
         defaultText = lib.literalMD "PP-OCRv6 small, fixed-shape float ONNX (../pkgs/npud-ocr-models/onnx.nix)";
         description = "The float models and det.yml/rec.yml in share/ocr/ppocrv6s (free); the NPU build quantises them.";
       };
@@ -121,6 +140,10 @@ in
             message = "hardware.nx809j.npu.npud.frameGeneration needs hardware.nx809j.npu.npud.enable.";
           }
           {
+            assertion = photo.enable -> ncfg.enable;
+            message = "hardware.nx809j.npu.npud.photoModels needs hardware.nx809j.npu.npud.enable.";
+          }
+          {
             assertion = ocr.enable -> ncfg.enable;
             message = "hardware.nx809j.npu.npud.ocrModels needs hardware.nx809j.npu.npud.enable.";
           }
@@ -138,6 +161,7 @@ in
         environment.systemPackages = [
           qnn.npud
         ]
+        ++ lib.optional photo.enable photo.package
         ++ lib.optionals ocr.enable [
           ocr.package
           ocr.onnxPackage
@@ -146,9 +170,19 @@ in
         # NixOS links only the listed share/ directories into
         # /run/current-system/sw; without this, share/ocr/ppocrv6s (rec.yml
         # for NPU clients, the float models for the CPU) is left out.
-        environment.pathsToLink = lib.optional ocr.enable "/share/ocr";
+        environment.pathsToLink =
+          lib.optional ocr.enable "/share/ocr" ++ lib.optional photo.enable "/share/denial-photo-search";
 
         systemd.services.npud = {
+          # A missing photo model must not prevent OCR or games from starting.
+          preStart = lib.mkIf photo.enable ''
+            for file in ${photo.package}/share/npud/models/clip-vit-base-patch32-{vision,text}.bin \
+                        ${photo.package}/share/denial-photo-search/{vocab.json,merges.txt}; do
+              if ! test -r "$file" || ! test -s "$file"; then
+                echo "<3>npud: photo search unavailable: missing or unreadable $file" >&2
+              fi
+            done
+          '';
           description = "Hexagon NPU inference daemon";
           wantedBy = [ "multi-user.target" ];
           after = [

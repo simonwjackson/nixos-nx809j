@@ -286,6 +286,27 @@
             assert nixpkgs.lib.assertMsg (builtins.elem "/share/ocr" ocrSystem.config.environment.pathsToLink)
               "ocrModels: /share/ocr is not in environment.pathsToLink, so /run/current-system/sw/share/ocr is missing";
             drvOf "nx809j-example-ocr-drv" ocrSystem;
+          # Evaluation only: never upload QNN contexts to a cache.
+          example-photo-evaluates =
+            let
+              system = self.nixosConfigurations.example.extendModules {
+                modules = [
+                  {
+                    hardware.nx809j.npu.qnn.enable = true;
+                    hardware.nx809j.npu.npud.ocrModels.enable = true;
+                    hardware.nx809j.npu.npud.photoModels.enable = true;
+                  }
+                ];
+              };
+              cfg = system.config;
+              npud = cfg.hardware.nx809j.npu.npud;
+              modelArg = models: "--models ${models.package}/share/npud/models";
+            in
+            assert !self.nixosConfigurations.example.config.hardware.nx809j.npu.npud.photoModels.enable;
+            assert builtins.elem "/share/denial-photo-search" cfg.environment.pathsToLink;
+            assert nixpkgs.lib.hasSuffix "${modelArg npud.ocrModels} ${modelArg npud.photoModels}"
+              cfg.systemd.services.npud.serviceConfig.ExecStart;
+            drvOf "nx809j-example-photo-drv" system;
           # nx809j-fan-mode: the trips it writes, and its bus contract.
           fan-mode =
             pkgs.runCommand "nx809j-fan-mode-test"
