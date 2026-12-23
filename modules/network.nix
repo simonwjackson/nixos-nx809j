@@ -18,6 +18,19 @@
 let
   cfg = config.hardware.nx809j;
   p = cfg.packages;
+  driver = "ath12k_wifi7_pci";
+
+  # Gives a device that came before nx809j-wifi-mac's .link file the
+  # address from persist (../device/nx809j-wifi-mac-reapply.sh).
+  reapplyWifiMac = pkgs.writeShellApplication {
+    name = "nx809j-wifi-mac-reapply";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.gnused
+      pkgs.systemd
+    ];
+    text = builtins.readFile ../device/nx809j-wifi-mac-reapply.sh;
+  };
 in
 {
   options.hardware.nx809j.wifi.country = lib.mkOption {
@@ -69,6 +82,17 @@ in
       options cfg80211 ieee80211_regdom=${cfg.wifi.country}
     '';
 
+    # Keep the kernel's name, wlan0, on every boot. Without this file a
+    # device that appears before nx809j-wifi-mac's /run file gets
+    # 99-default.link's name, wlp1s0, and NetworkManager profiles,
+    # firewall rules and scripts that name wlan0 stop matching. udev uses
+    # the first matching file by name: the /run 10-nx809j-wlan-mac.link
+    # (MAC address, no name, so the name stays wlan0) sorts before this one.
+    systemd.network.links."10-nx809j-wlan" = {
+      matchConfig.Driver = driver;
+      linkConfig.Name = "wlan0";
+    };
+
     # The script reads persist read only (debugfs -c, no mount) and writes
     # a .link file under /run.
     systemd.services.nx809j-wifi-mac = {
@@ -88,6 +112,7 @@ in
         Type = "oneshot";
         RemainAfterExit = true;
         ExecStart = "${pkgs.runtimeShell} ${p.portRootfs "usr/libexec/nx809j-wifi-mac"}";
+        ExecStartPost = lib.getExe reapplyWifiMac;
       };
     };
 

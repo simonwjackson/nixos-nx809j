@@ -286,6 +286,24 @@
             assert nixpkgs.lib.assertMsg (builtins.elem "/share/ocr" ocrSystem.config.environment.pathsToLink)
               "ocrModels: /share/ocr is not in environment.pathsToLink, so /run/current-system/sw/share/ocr is missing";
             drvOf "nx809j-example-ocr-drv" ocrSystem;
+          # Wi-Fi keeps wlan0 and the persist MAC whichever of ath12k and
+          # nx809j-wifi-mac comes first at boot (modules/network.nix).
+          wifi-mac-reapply =
+            let
+              example = self.nixosConfigurations.example.config;
+              link = example.systemd.network.links."10-nx809j-wlan";
+              service = example.systemd.services.nx809j-wifi-mac.serviceConfig;
+            in
+            assert nixpkgs.lib.assertMsg (
+              link.matchConfig.Driver == "ath12k_wifi7_pci" && link.linkConfig.Name == "wlan0"
+            ) "10-nx809j-wlan.link no longer names ath12k's device wlan0";
+            assert nixpkgs.lib.assertMsg (
+              service ? ExecStartPost
+            ) "nx809j-wifi-mac no longer re-adds a device that came before its .link file";
+            pkgs.runCommand "nx809j-wifi-mac-reapply-test" { } ''
+              ${pkgs.bash}/bin/bash ${./device/nx809j-wifi-mac-reapply-test.sh} ${./device/nx809j-wifi-mac-reapply.sh}
+              touch $out
+            '';
           # nx809j-fan-mode: the trips it writes, and its bus contract.
           fan-mode =
             pkgs.runCommand "nx809j-fan-mode-test"
