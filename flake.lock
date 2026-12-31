@@ -290,6 +290,23 @@
         "type": "github"
       }
     },
+    "nx809j-phonewave-usb": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798683260,
+        "narHash": "sha256-P7tPZARXocYGTo/X5M5FhFOMhhNWXr2wyQvLAX1q6Rc=",
+        "owner": "recompithecus",
+        "repo": "phonewave",
+        "rev": "e345a8c8dd544473ea6bad0a68a4a65247748415",
+        "type": "github"
+      },
+      "original": {
+        "owner": "recompithecus",
+        "repo": "phonewave",
+        "rev": "e345a8c8dd544473ea6bad0a68a4a65247748415",
+        "type": "github"
+      }
+    },
     "nx809j-port": {
       "flake": false,
       "locked": {
@@ -394,6 +411,7 @@
         "nx809j-phonewave": "nx809j-phonewave",
         "nx809j-phonewave-camera": "nx809j-phonewave-camera",
         "nx809j-phonewave-npud": "nx809j-phonewave-npud",
+        "nx809j-phonewave-usb": "nx809j-phonewave-usb",
         "nx809j-port": "nx809j-port",
         "nx809j-practical-rife": "nx809j-practical-rife",
         "nx809j-qcbor": "nx809j-qcbor",

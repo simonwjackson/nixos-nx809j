@@ -76,6 +76,11 @@
       url = "github:recompithecus/phonewave/448006cf57f234ce487c973eeb25360a5e1afc94";
       flake = false;
     };
+    # Fixture only, integration/2026-12-31-e345a8c8dd54. Independent of the phone services.
+    nx809j-phonewave-usb = {
+      url = "github:recompithecus/phonewave/e345a8c8dd544473ea6bad0a68a4a65247748415";
+      flake = false;
+    };
     # npud's frame-generation weights (pkgs/npud-fg-weights): denial-gaming's
     # export_rife422.py, and Practical-RIFE for its licence and README.
     nx809j-denial-gaming = {
@@ -189,6 +194,9 @@
         pkgs:
         tools pkgs
         // {
+          usb-controls-fixture = pkgs.callPackage ./pkgs/phonewave/usb-controls-fixture.nix {
+            inherit (sources) phonewaveUsb;
+          };
           kernel = crossKernel.kernel;
           kernel-config = crossKernel.kernelConfig;
           # Legacy (kernel.source = "nx809j-mainline").
@@ -233,6 +241,10 @@
             };
           in
           {
+            # Opt in explicitly. A VM closure does not belong in the default checks.
+            usb-controls-fixture-systemd-test = pkgs.callPackage ./tests/usb-controls-fixture.nix {
+              fixture = self.packages.x86_64-linux.usb-controls-fixture;
+            };
             inherit (chain)
               efisp
               canoeBds

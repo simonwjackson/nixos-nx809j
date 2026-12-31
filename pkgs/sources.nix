@@ -49,6 +49,7 @@ in
   phonewaveCamera = inputs.nx809j-phonewave-camera;
   # The integration fork recompithecus/phonewave: npud.
   phonewaveNpud = inputs.nx809j-phonewave-npud;
+  phonewaveUsb = inputs.nx809j-phonewave-usb;
   # denial-gaming: export_rife422.py, which makes npud's RIFE weights.
   denialGaming = inputs.nx809j-denial-gaming;
   # Practical-RIFE: the RIFE checkpoint's licence (MIT) and README.
