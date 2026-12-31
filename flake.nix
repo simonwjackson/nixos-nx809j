@@ -81,6 +81,12 @@
       url = "github:recompithecus/phonewave/448006cf57f234ce487c973eeb25360a5e1afc94";
       flake = false;
     };
+    # Only for the opt-in inventory library. Integration tag
+    # integration/2026-12-31-de2ce965edd3, independent of the device inputs.
+    nx809j-phonewave-inventory = {
+      url = "github:recompithecus/phonewave/de2ce965edd3739fc69d6832caf21e74c25923b7";
+      flake = false;
+    };
     # npud's frame-generation weights (pkgs/npud-fg-weights): denial-gaming's
     # export_rife422.py, and Practical-RIFE for its licence and README.
     nx809j-denial-gaming = {
@@ -194,6 +200,9 @@
         pkgs:
         tools pkgs
         // {
+          usb-inventory = pkgs.callPackage ./pkgs/phonewave/usb-inventory.nix {
+            inherit (sources) phonewaveInventory;
+          };
           kernel = crossKernel.kernel;
           kernel-config = crossKernel.kernelConfig;
           # Legacy (kernel.source = "nx809j-mainline").
