@@ -67,6 +67,11 @@
       url = "github:Reixo0/phonewave/2d774032405b97f9294e21b15882702bd32362cc";
       flake = false;
     };
+    # Fixture only, integration/2026-12-31-e345a8c8dd54. Independent of the phone services.
+    nx809j-phonewave-usb = {
+      url = "github:recompithecus/phonewave/e345a8c8dd544473ea6bad0a68a4a65247748415";
+      flake = false;
+    };
     # npud (the NPU daemon): the integration fork recompithecus/phonewave,
     # tag integration/2026-12-21-448006cf57f2: Phonewave main 0e79345 with
     # local/npud-socket-path (npud also listens on /run/npud/socket;
@@ -74,11 +79,6 @@
     # prebuilt QNN context binaries, for OCR).
     nx809j-phonewave-npud = {
       url = "github:recompithecus/phonewave/448006cf57f234ce487c973eeb25360a5e1afc94";
-      flake = false;
-    };
-    # Fixture only, integration/2026-12-31-e345a8c8dd54. Independent of the phone services.
-    nx809j-phonewave-usb = {
-      url = "github:recompithecus/phonewave/e345a8c8dd544473ea6bad0a68a4a65247748415";
       flake = false;
     };
     # npud's frame-generation weights (pkgs/npud-fg-weights): denial-gaming's
@@ -194,14 +194,14 @@
         pkgs:
         tools pkgs
         // {
-          usb-controls-fixture = pkgs.callPackage ./pkgs/phonewave/usb-controls-fixture.nix {
-            inherit (sources) phonewaveUsb;
-          };
           kernel = crossKernel.kernel;
           kernel-config = crossKernel.kernelConfig;
           # Legacy (kernel.source = "nx809j-mainline").
           kernel-mainline = mainlineKernel.kernel;
           kernel-mainline-config = mainlineKernel.kernelConfig;
+          usb-controls-fixture = pkgs.callPackage ./pkgs/phonewave/usb-controls-fixture.nix {
+            inherit (sources) phonewaveUsb;
+          };
           # npud's frame-generation weights (docs/npu.md has each system's hash).
           npud-fg-weights = (import ./pkgs/build.nix { inherit pkgs sources; }).npudFgWeights;
         }
