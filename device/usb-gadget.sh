@@ -7,11 +7,14 @@ modprobe libcomposite 2>/dev/null || true
 
 # Serialize the missing-directory case too. Take locks in parent -> gadget
 # order only. FD 9 stays open through bind or the already-bound return.
+lock() {
+  flock -x -w 30 "$1" || { echo "another USB gadget writer holds the $2 lock" >&2; exit 1; }
+}
 exec 8<"${G%/*}"
-flock -x -w 30 8
+lock 8 parent
 lock_gadget() {
   exec 9<"$G"
-  flock -x -w 30 9
+  lock 9 gadget
   [ "$G" -ef /proc/self/fd/9 ] || { echo "gadget replaced" >&2; exit 1; }
   exec 8<&-
 }

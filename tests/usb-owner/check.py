@@ -71,6 +71,11 @@ def recovery():
 
 guard()
 gate = hold(parent)
+# A held lock must fail visibly and create nothing.
+late = subprocess.run(['/owner-bin/bash', '-euo', 'pipefail', '/usb-gadget.sh'],
+                      env={'PATH': '/owner-bin'}, capture_output=True, text=True, timeout=45)
+print('TIMEOUT', late.returncode, repr(late.stderr))
+assert late.returncode == 1 and 'holds the parent lock' in late.stderr and not g.exists()
 starts = [start(), start()]
 queued(gate, starts)
 assert not g.exists()
