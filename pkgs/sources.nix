@@ -47,8 +47,11 @@ in
   phonewave = inputs.nx809j-phonewave;
   # The Reixo0 fork: braun and braun-loopback (cameras).
   phonewaveCamera = inputs.nx809j-phonewave-camera;
+  phonewaveUsb = inputs.nx809j-phonewave-usb;
   # The integration fork recompithecus/phonewave: npud.
   phonewaveNpud = inputs.nx809j-phonewave-npud;
+  # Only the device-neutral inventory projection.
+  phonewaveInventory = inputs.nx809j-phonewave-inventory;
   # denial-gaming: export_rife422.py, which makes npud's RIFE weights.
   denialGaming = inputs.nx809j-denial-gaming;
   # Practical-RIFE: the RIFE checkpoint's licence (MIT) and README.

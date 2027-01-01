@@ -70,6 +70,11 @@ rec {
     cp -r ${portFile "${rootfs}/usr/share/alsa/ucm2"}/. $out/
   '';
 
+  # The HID attributes for usbGadget.hid (../modules/usb-gadget.nix).
+  usbHidProfiles = pkgs.callPackage ./phonewave/usb-hid-profiles.nix {
+    usbHid = pkgs.callPackage ./phonewave/usb-hid.nix { inherit (sources) phonewaveUsb; };
+  };
+
   # Adreno 840 microcode from linux-firmware, not from the phone (the
   # port's firmware/README.md: mainline does not work with the phone's newer
   # GMU firmware).

@@ -5,9 +5,29 @@
 G=/sys/kernel/config/usb_gadget/nx809j
 modprobe libcomposite 2>/dev/null || true
 
-if [ -e "$G/UDC" ] && [ -n "$(cat "$G/UDC")" ]; then
-  echo "gadget already bound to $(cat "$G/UDC")"
-  exit 0
+# Serialize the missing-directory case too. Take locks in parent -> gadget
+# order only. FD 9 stays open through bind or the already-bound return.
+lock() {
+  flock -x -w 30 "$1" || { echo "another USB gadget writer holds the $2 lock" >&2; exit 1; }
+}
+exec 8<"${G%/*}"
+lock 8 parent
+lock_gadget() {
+  exec 9<"$G"
+  lock 9 gadget
+  [ "$G" -ef /proc/self/fd/9 ] || { echo "gadget replaced" >&2; exit 1; }
+  exec 8<&-
+}
+
+create=false
+if [ -d "$G" ]; then
+  lock_gadget
+  if [ -e "$G/UDC" ] && [ -n "$(cat "$G/UDC")" ]; then
+    echo "gadget already bound to $(cat "$G/UDC")"
+    exit 0
+  fi
+else
+  create=true
 fi
 
 # The Kaanapali dwc3 controller. It can appear late: dwc3 waits for its PHYs.
@@ -21,7 +41,10 @@ for _ in $(seq 1 100); do
 done
 [ -n "$UDC" ] || { echo "no UDC appeared" >&2; exit 1; }
 
-mkdir -p "$G"
+if [ "$create" = true ]; then
+  mkdir "$G"
+  lock_gadget
+fi
 cd "$G"
 # Linux Foundation multifunction composite gadget IDs. Bump idProduct
 # when the function set changes: Windows caches descriptors per VID:PID.

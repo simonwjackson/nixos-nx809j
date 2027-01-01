@@ -1,0 +1,19 @@
+#!/bin/sh
+[ "$$" = 1 ] && [ -f /usb-test-initramfs ] || exit 1
+export PATH=/bin
+set -eu
+mount -t proc proc /proc
+grep -qw usb_dummy_test /proc/cmdline && grep -qw nx_usb_input /proc/cmdline || exit 1
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+exec </dev/console >/dev/console 2>&1
+trap 'echo USB-GUEST-FAILED; dmesg | tail -40; poweroff -f' EXIT
+set -- /sys/class/net/*
+[ "$#" = 1 ] && [ "$1" = /sys/class/net/lo ] || exit 1
+# shellcheck disable=SC1091 # the runner writes it
+. /load
+mount -t configfs configfs /sys/kernel/config
+python3 -IBSu /check.py
+echo TRIAL-DONE
+trap - EXIT
+poweroff -f
