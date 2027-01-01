@@ -2,6 +2,7 @@
 
 The failures are the kernel's own. Nothing opens /dev/hidg* or sends input.
 """
+import errno
 import json
 import os
 from pathlib import Path
@@ -191,6 +192,16 @@ def high_speed(original):
     check_fallback('an attribute reads back changed', original, 'does not read back as written')
 
 
+def check_bind_failure(case, original):
+    # The write to UDC reports only EBUSY. The kernel log has the cause.
+    def failures():
+        log = subprocess.run(['/bin/dmesg'], capture_output=True, text=True, check=True).stdout
+        return log.count('hidg_bind FAILED'), log.count(f'failed to start nx809j: -{errno.ENODEV}')
+    before = failures()
+    check_fallback(case, original, 'echo: write error: Device or resource busy')
+    assert failures() == tuple(n + 1 for n in before)
+
+
 def full_speed(original):
     # A full-speed controller has no interrupt endpoint above 64 bytes, and
     # f_hid asks with the last bound function's report length. So the keyboard
@@ -199,10 +210,10 @@ def full_speed(original):
     length = profiles / 'keyboard/report_length'
     good = length.read_bytes()
     length.write_bytes(b'65\n')
-    check_fallback('the bind fails at the second input function', original, 'No such device')
+    check_bind_failure('the bind fails at the second input function', original)
     length.write_bytes(good)
     # f_hid still asks for 65 bytes: the shipped attributes fail at the first.
-    check_fallback('the bind fails at the first input function', original, 'No such device')
+    check_bind_failure('the bind fails at the first input function', original)
 
 
 guard()
