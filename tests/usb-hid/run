@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# From a clean checkout, set EXPECTED_SOURCE_SHA to the reviewed full commit.
+set -euo pipefail
+cd "$(dirname "$0")"
+here=$PWD
+pin() {
+  [[ $(git rev-parse HEAD) == "${EXPECTED_SOURCE_SHA:?}" && -z $(git status --porcelain) ]]
+  echo "PIN $1 $EXPECTED_SOURCE_SHA"
+}
+pin dependencies
+args=(--offline --option substitute false --builders '' --max-jobs 1 --cores 1 --impure -f deps.nix)
+harness=$(timeout 35 nix eval --raw "${args[@]}" harness)
+# The shared ramdisk script expects to run in its base/ subdirectory.
+(cd "$harness/base"; source ../ramdisk.sh --plan)
+pin dry
+plan=$(timeout 45 nix build --dry-run --no-link "${args[@]}" package 2>&1) || { echo "$plan"; exit 1; }
+echo "$plan"
+if grep -Eq 'will be fetched|will be copied' <<<"$plan" ||
+   grep -F '.drv' <<<"$plan" | grep -vE '^  /nix/store/[a-z0-9]{32}-nx809j-usb-hid-library\.drv$'; then exit 2; fi
+if [[ ${1:-} == --plan && $# == 1 ]]; then exit 0; fi
+[[ $# == 0 ]]
+pin package
+out=$(timeout 60 nix build --print-out-paths --no-link "${args[@]}" package)
+echo "PACKAGE $out"
+packages=("$out"/lib/python*/site-packages/nx_hid)
+[[ ${#packages[@]} == 1 && -d ${packages[0]} ]]
+sha256sum "${packages[0]}"/*.py
+cmp ../../device/usb-hid/nx_hid.py "${packages[0]}/__init__.py"
+cmp ../../device/usb-inventory/nx_capture.py "${packages[0]}/_capture.py"
+pin guest
+cd "$harness/base"
+extra_commands=()
+source ../ramdisk.sh
+python3 ../ramdisk-modules.py "$modules" "$root" configfs libcomposite dummy_hcd usb_f_rndis usb_f_acm usb_f_hid
+cp -r "${packages[0]}" "$root/nx_hid"
+install -m755 "$here/init" "$root/init"
+install -m444 "$here/check.py" "$root/check.py"
+touch "$root/usb-test-initramfs"
+boot_guest 'usb_dummy_test hid_unlinked'
+grep -q '^PASS HID owner unbound' "$work/log"
