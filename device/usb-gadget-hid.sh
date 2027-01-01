@@ -8,7 +8,7 @@
 # binds deactivated (only UVC and OBEX do, and a failed bind would then keep
 # the controller off the bus), and the next bind releases claimed endpoints.
 
-# Also clears what an interrupted run left: functions from before this start.
+# Removes what hid_attach made, however far it came.
 hid_detach() {
   local name failed=0
   for name in hid.keyboard hid.trackpad hid.gamepad; do
@@ -21,7 +21,6 @@ hid_detach() {
 # Callers test the result, which turns errexit off in here: check each step.
 hid_attach() {
   local capability source attribute
-  hid_detach || return 1
   for capability in "${hid_capabilities[@]}"; do
     mkdir "functions/hid.$capability" || return 1
     for source in "$hid_profiles/$capability"/*; do

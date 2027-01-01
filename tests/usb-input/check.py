@@ -181,13 +181,6 @@ assert boot('/input').stdout == (
 bound = check_input_gadget(high)
 assert 'already bound' in boot('/input').stdout and gadget(lifeline + inputs) == bound
 passed('input binds', product='0117', interfaces=7)
-
-# As an interrupted start leaves it: everything linked, nothing bound.
-(g / 'UDC').write_text('\n')
-wait(lambda: not host_devices(), 'the host side to disconnect')
-assert 'with USB input' in boot('/input').stdout
-check_input_gadget(high)
-passed('input binds after an interrupted start', product='0117', interfaces=7)
 remove_gadget()
 
 # The kernel has four HID minors. Two are taken, so the third function fails
