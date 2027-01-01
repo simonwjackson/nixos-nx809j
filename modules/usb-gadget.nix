@@ -17,6 +17,7 @@ let
     runtimeInputs = [
       pkgs.coreutils
       pkgs.kmod
+      pkgs.util-linux
     ];
     text = builtins.readFile ../device/usb-gadget.sh;
   };
