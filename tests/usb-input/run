@@ -27,9 +27,10 @@ echo "PACKAGES $paths"
 read -r lifeline input profiles <<< "$paths"
 lifeline=$lifeline/bin/nx809j-usb-gadget
 input=$input/bin/nx809j-usb-gadget
-# Without input functions the script is usb-gadget.sh after the usual header.
+# Without input functions the script is usb-gadget.sh, between the header and
+# the last newline of every writeShellApplication.
 size=$(stat -c %s ../../device/usb-gadget.sh)
-tail -c "$size" "$lifeline" | cmp - ../../device/usb-gadget.sh
+tail -c "$((size + 1))" "$lifeline" | cmp - <(cat ../../device/usb-gadget.sh; echo)
 echo "IDENTICAL lifeline script and device/usb-gadget.sh, $size bytes"
 pin guest
 cd "$harness/base"
