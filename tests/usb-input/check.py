@@ -163,58 +163,56 @@ def check_fallback(case, original, reason):
     remove_gadget()
 
 
-def full_speed_controller():
-    subprocess.run(['/bin/rmmod', 'dummy_hcd'], check=True)
-    subprocess.run(['/bin/insmod', '/dummy_hcd.ko', 'is_high_speed=0'], check=True)
-    wait(lambda: os.listdir('/sys/class/udc') == [controller], 'the full-speed controller')
+def high_speed(original):
+    assert original['host_product'] == '0104\n' and not original['hidg']
+    passed('no input option', product='0104', interfaces=4)
+
+    assert boot('/input').stdout == (
+        f'gadget bound to {controller} with USB input: keyboard trackpad gamepad\n')
+    bound = check_input_gadget(original)
+    assert 'already bound' in boot('/input').stdout and gadget(lifeline + inputs) == bound
+    passed('input binds', product='0117', interfaces=7)
+    remove_gadget()
+
+    # The kernel has four HID minors. Two are taken, so the third function
+    # fails after two were made.
+    other = parent / 'other'
+    other.mkdir()
+    for name in ('hid.a', 'hid.b'):
+        (other / 'functions' / name).mkdir()
+    check_fallback('a function cannot be created', original, 'hid.gamepad')
+    for name in ('hid.a', 'hid.b'):
+        (other / 'functions' / name).rmdir()
+    other.rmdir()
+
+    # The kernel accepts this number but prints it another way.
+    length = profiles / 'trackpad/report_length'
+    length.write_bytes(b'0x5\n')
+    check_fallback('an attribute reads back changed', original, 'does not read back as written')
+
+
+def full_speed(original):
+    # A full-speed controller has no interrupt endpoint above 64 bytes, and
+    # f_hid asks with the last bound function's report length. So the keyboard
+    # binds, the trackpad gets no endpoint, and the kernel unwinds RNDIS, ACM
+    # and one HID function: what a controller with too few endpoints does.
+    length = profiles / 'keyboard/report_length'
+    good = length.read_bytes()
+    length.write_bytes(b'65\n')
+    check_fallback('the bind fails at the second input function', original, 'No such device')
+    length.write_bytes(good)
+    # f_hid still asks for 65 bytes: the shipped attributes fail at the first.
+    check_fallback('the bind fails at the first input function', original, 'No such device')
 
 
 guard()
 assert boot('/lifeline').stdout == f'gadget bound to {controller}\n'
-high = gadget(lifeline)
-assert high['host_product'] == '0104\n' and high['speed'] == '480\n' and not high['hidg']
-passed('no input option', product='0104', interfaces=4)
+first = gadget(lifeline)
 remove_gadget()
-
-assert boot('/input').stdout == (
-    f'gadget bound to {controller} with USB input: keyboard trackpad gamepad\n')
-bound = check_input_gadget(high)
-assert 'already bound' in boot('/input').stdout and gadget(lifeline + inputs) == bound
-passed('input binds', product='0117', interfaces=7)
-remove_gadget()
-
-# The kernel has four HID minors. Two are taken, so the third function fails
-# after two were made.
-other = parent / 'other'
-other.mkdir()
-for name in ('hid.a', 'hid.b'):
-    (other / 'functions' / name).mkdir()
-check_fallback('a function cannot be created', high, 'hid.gamepad')
-for name in ('hid.a', 'hid.b'):
-    (other / 'functions' / name).rmdir()
-other.rmdir()
-
-# The kernel accepts this number but prints it another way.
-length = profiles / 'trackpad/report_length'
-good = length.read_bytes()
-length.write_bytes(b'0x5\n')
-check_fallback('an attribute reads back changed', high, 'does not read back as written')
-length.write_bytes(good)
-
-# A full-speed controller has no interrupt endpoint above 64 bytes, and f_hid
-# asks with the last bound function's report length. So the keyboard binds,
-# the trackpad gets no endpoint, and the kernel unwinds RNDIS, ACM and one HID
-# function: what a controller with too few endpoints does.
-full_speed_controller()
-boot('/lifeline')
-full = gadget(lifeline)
-assert full['speed'] == '12\n'
-remove_gadget()
-length = profiles / 'keyboard/report_length'
-good = length.read_bytes()
-length.write_bytes(b'65\n')
-check_fallback('the bind fails at the second input function', full, 'No such device')
-length.write_bytes(good)
-# f_hid still asks for 65 bytes: the shipped attributes now fail at the first.
-check_fallback('the bind fails at the first input function', full, 'No such device')
-print('PASS USB input at boot')
+if first['speed'] == '480\n':
+    high_speed(first)
+    print('PASS USB input at boot, high speed')
+else:
+    assert first['speed'] == '12\n'
+    full_speed(first)
+    print('PASS USB input at boot, full speed')

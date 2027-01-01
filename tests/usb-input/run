@@ -34,7 +34,7 @@ tail -c "$((size + 1))" "$lifeline" | cmp - <(cat ../../device/usb-gadget.sh; ec
 echo "IDENTICAL lifeline script and device/usb-gadget.sh, $size bytes"
 pin guest
 cd "$harness/base"
-extra_commands=(rmmod)
+extra_commands=()
 source ../ramdisk.sh
 python3 ../ramdisk-modules.py "$modules" "$root" configfs libcomposite usb_f_rndis usb_f_acm usb_f_hid \
   usbhid hid-generic hid-multitouch evdev dummy_hcd
@@ -62,4 +62,9 @@ install -m755 "$here/init" "$root/init"
 install -m444 "$here/check.py" "$root/check.py"
 touch "$root/usb-test-initramfs"
 boot_guest 'usb_dummy_test nx_usb_input'
-grep -q '^PASS USB input at boot' "$work/log"
+grep -q '^PASS USB input at boot, high speed' "$work/log"
+# The failing binds need a controller that is full speed from the start.
+grep -qx 'insmod /dummy_hcd.ko' "$root/load"
+sed -i 's|^insmod /dummy_hcd.ko$|& is_high_speed=0|' "$root/load"
+boot_guest 'usb_dummy_test nx_usb_input'
+grep -q '^PASS USB input at boot, full speed' "$work/log"
