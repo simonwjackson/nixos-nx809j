@@ -32,7 +32,9 @@ cd "$harness/base"
 extra_commands=()
 source ../ramdisk.sh
 python3 ../ramdisk-modules.py "$modules" "$root" configfs libcomposite dummy_hcd usb_f_rndis usb_f_acm usb_f_hid
-cp -r "${packages[0]}" "$root/nx_hid"
+# Keep the temporary parent removable; store directories are read-only.
+mkdir -m755 "$root/nx_hid"
+install -m444 "${packages[0]}"/*.py "$root/nx_hid/"
 install -m755 "$here/init" "$root/init"
 install -m444 "$here/check.py" "$root/check.py"
 touch "$root/usb-test-initramfs"
