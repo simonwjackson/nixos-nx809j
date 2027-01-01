@@ -5,5 +5,13 @@ let
 in
 {
   inherit (import ../usb-hid/deps.nix) harness;
-  tools = map pkgs.lib.getBin (with pkgs; [ bash coreutils kmod util-linux ]);
+  tools = map pkgs.lib.getBin (
+    with pkgs;
+    [
+      bash
+      coreutils
+      kmod
+      util-linux
+    ]
+  );
 }
