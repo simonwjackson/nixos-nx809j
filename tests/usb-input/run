@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Only via the queue, with EXPECTED_SOURCE_SHA set to the reviewed commit.
+# The harness's ramdisk.sh sets and reads the variables of SC2154 and SC2034.
+# shellcheck disable=SC1091,SC2034,SC2154
+set -euo pipefail
+cd "$(dirname "$0")"
+here=$PWD
+pin() {
+  [[ $(git rev-parse HEAD) == "${EXPECTED_SOURCE_SHA:?}" && -z $(git status --porcelain) ]]
+  echo "PIN $1 $EXPECTED_SOURCE_SHA"
+}
+pin dry
+args=(--offline --option substitute false --builders '' --max-jobs 1 --cores 1 --impure -f deps.nix)
+harness=$(timeout 35 nix eval --raw "${args[@]}" harness)
+(cd "$harness/base"; source ../ramdisk.sh --plan)
+plan=$(timeout 45 nix build --dry-run --no-link "${args[@]}" packages 2>&1) || { echo "$plan"; exit 1; }
+echo "$plan"
+if grep -Eq 'will be fetched|will be copied' <<<"$plan" ||
+   grep -F '.drv' <<<"$plan" | grep -vE '^  /nix/store/[a-z0-9]{32}-nx809j-usb-(gadget|hid-profiles|hid-library)\.drv$'; then exit 2; fi
+if [[ ${1:-} == --plan && $# == 1 ]]; then exit 0; fi
+[[ $# == 0 ]]
+pin packages
+# Building a writer also runs shellcheck on the whole script.
+timeout 120 nix build --no-link "${args[@]}" packages
+paths=$(timeout 35 nix eval --raw "${args[@]}" packages --apply 'xs: builtins.concatStringsSep " " (map (x: x.outPath) xs)')
+echo "PACKAGES $paths"
+read -r lifeline input profiles <<< "$paths"
+lifeline=$lifeline/bin/nx809j-usb-gadget
+input=$input/bin/nx809j-usb-gadget
+# Without input functions the script is usb-gadget.sh after the usual header.
+size=$(stat -c %s ../../device/usb-gadget.sh)
+tail -c "$size" "$lifeline" | cmp - ../../device/usb-gadget.sh
+echo "IDENTICAL lifeline script and device/usb-gadget.sh, $size bytes"
+pin guest
+cd "$harness/base"
+extra_commands=(rmmod)
+source ../ramdisk.sh
+python3 ../ramdisk-modules.py "$modules" "$root" configfs libcomposite usb_f_rndis usb_f_acm usb_f_hid \
+  usbhid hid-generic hid-multitouch evdev dummy_hcd
+# The writers' own interpreter and tools, at their own store paths.
+shell=$(sed -n '1s/^#!//p' "$input")
+# shellcheck disable=SC2016 # the script's own literal $PATH
+IFS=: read -ra tools <<< "$(sed -n 's/^export PATH="\(.*\):$PATH"$/\1/p' "$input")"
+[[ ${#tools[@]} == 3 && $(head -1 "$lifeline") == "#!$shell" ]]
+for binary in "$shell" "${tools[0]}/"{cat,ln,mkdir,od,rm,rmdir,seq,sleep} "${tools[1]}/modprobe" "${tools[2]}/flock"; do
+  install -D -m755 "$binary" "$root$binary"
+  "$loader" --list "$binary" > "$work/needed"
+  while read -r soname arrow path rest; do
+    if [[ $arrow == '=>' ]]; then install -D "$path" "$root$path"; fi
+  done < "$work/needed"
+done
+install -m755 "$lifeline" "$root/lifeline"
+install -m755 "$input" "$root/input"
+cmp "$lifeline" "$root/lifeline"
+cmp "$input" "$root/input"
+sha256sum "$root/lifeline" "$root/input"
+mkdir -p "$root$profiles"
+cp -r --no-preserve=mode "$profiles/." "$root$profiles/"
+echo "$profiles" > "$root/profiles"
+install -m755 "$here/init" "$root/init"
+install -m444 "$here/check.py" "$root/check.py"
+touch "$root/usb-test-initramfs"
+boot_guest 'usb_dummy_test nx_usb_input'
+grep -q '^PASS USB input at boot' "$work/log"

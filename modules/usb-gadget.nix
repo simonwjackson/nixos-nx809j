@@ -12,19 +12,42 @@
 }:
 let
   cfg = config.hardware.nx809j;
-  gadget = pkgs.writeShellApplication {
-    name = "nx809j-usb-gadget";
-    runtimeInputs = [
-      pkgs.coreutils
-      pkgs.kmod
-      pkgs.util-linux
-    ];
-    text = builtins.readFile ../device/usb-gadget.sh;
+  gadget = pkgs.callPackage ../pkgs/usb-gadget.nix {
+    inherit (cfg.usbGadget) hid;
+    hidProfiles = cfg.packages.usbHidProfiles;
   };
 in
 {
-  options.hardware.nx809j.usbGadget.enable =
-    lib.mkEnableOption "the USB lifeline (RNDIS network at 172.16.42.1 and a serial console)";
+  options.hardware.nx809j.usbGadget = {
+    enable = lib.mkEnableOption "the USB lifeline (RNDIS network at 172.16.42.1 and a serial console)";
+
+    hid = lib.mkOption {
+      type = lib.types.listOf (
+        lib.types.enum [
+          "keyboard"
+          "trackpad"
+          "gamepad"
+        ]
+      );
+      default = [ ];
+      example = [
+        "keyboard"
+        "trackpad"
+      ];
+      description = ''
+        USB input devices the phone offers a PC beside the lifeline, from
+        boot. A change takes effect at the next boot: changing the functions
+        of a bound gadget would drop the USB network and the serial console.
+        When the controller refuses them, the phone logs it and starts the
+        lifeline alone. Nothing sends input: /dev/hidg* stay root's.
+
+        Before you rely on the lifeline with this set, check once that a PC
+        still gets the network and the serial console. The controller reserves
+        its buffers only when a PC configures the phone, after the last point
+        at which the phone can fall back.
+      '';
+    };
+  };
 
   config = lib.mkIf (cfg.enable && cfg.usbGadget.enable) {
     systemd.services.nx809j-usb-gadget = {

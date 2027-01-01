@@ -24,7 +24,7 @@ working. It does not choose a desktop, users, a network or a carrier.
 | Sleep | off on Perpetua (s2idle resets the phone); legacy: the port's sleep policy, WoWLAN, no sleep while USB-C is in use | `sleep.enable`, `sleep.suspend` |
 | Controls | game slider, shoulder triggers as a gamepad, RGB lights and torch | |
 | Stability | watchdog, lockup panics, deep idle only in suspend, zram | |
-| USB lifeline | RNDIS network at 172.16.42.1 and a serial console | `usbGadget.enable` |
+| USB lifeline | RNDIS network at 172.16.42.1 and a serial console; on request a USB keyboard, trackpad and gamepad from boot (nothing sends input yet) | `usbGadget.enable`, `usbGadget.hid` |
 
 ## Left to your configuration
 
