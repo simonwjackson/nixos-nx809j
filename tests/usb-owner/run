@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Only via the queue, with EXPECTED_SOURCE_SHA set to the reviewed commit.
+set -euo pipefail
+cd "$(dirname "$0")"
+here=$PWD
+pin() {
+  [[ $(git rev-parse HEAD) == "${EXPECTED_SOURCE_SHA:?}" && -z $(git status --porcelain) ]]
+  echo "PIN $1 $EXPECTED_SOURCE_SHA"
+}
+pin dry
+args=(--offline --option substitute false --builders '' --max-jobs 0 --impure -f deps.nix)
+harness=$(timeout 35 nix eval --raw "${args[@]}" harness)
+(cd "$harness/base"; source ../ramdisk.sh --plan)
+plan=$(timeout 45 nix build --dry-run --no-link "${args[@]}" tools 2>&1) || { echo "$plan"; exit 1; }
+echo "$plan"
+if grep -Eq '\.drv|will be fetched|will be copied|will be built' <<<"$plan"; then exit 2; fi
+if [[ ${1:-} == --plan && $# == 1 ]]; then exit 0; fi
+[[ $# == 0 ]]
+paths=$(timeout 35 nix eval --raw "${args[@]}" tools --apply 'xs: builtins.concatStringsSep " " (map (x: x.outPath) xs)')
+echo "TOOLS $paths"
+read -r shell core kmod util <<< "$paths"
+pin guest
+cd "$harness/base"
+extra_commands=()
+source ../ramdisk.sh
+python3 ../ramdisk-modules.py "$modules" "$root" configfs libcomposite dummy_hcd usb_f_rndis usb_f_acm
+# Copy only the writer's real binaries and dynamic libraries, not a system.
+mkdir "$root/owner-bin"
+for binary in "$shell/bin/bash" "$core/bin/"{cat,ln,mkdir,seq,sleep} "$kmod/bin/modprobe" "$util/bin/flock"; do
+  install -m755 "$binary" "$root/owner-bin/"
+  "$loader" --list "$binary" > "$work/needed"
+  while read -r soname arrow path rest; do
+    if [[ $arrow == '=>' ]]; then install -D "$path" "$root$path"; fi
+  done < "$work/needed"
+done
+install -m444 "$here/../../device/usb-gadget.sh" "$root/usb-gadget.sh"
+cmp "$here/../../device/usb-gadget.sh" "$root/usb-gadget.sh"
+sha256sum "$root/usb-gadget.sh"
+install -m755 "$here/init" "$root/init"
+install -m444 "$here/check.py" "$root/check.py"
+touch "$root/usb-test-initramfs"
+boot_guest 'usb_dummy_test nx_owner_lock'
+grep -q '^PASS serialized NX owner' "$work/log"
